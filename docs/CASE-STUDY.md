@@ -62,8 +62,9 @@ process, a cache TTL shortened by a safety margin, and probabilistic early refre
 growing chance of refreshing as expiry nears) so workers do not all refresh in the same second. It is not
 perfect, only good enough, and it needs no infrastructure. A 401 drops the token and repeats the call once.
 
-**4. Never retry a payment request.** The client retries exactly one thing: a request rejected with 401, after a
-token refresh. A timeout on a STK push leaves you not knowing whether the prompt reached the phone. Replaying
+**4. Never retry a payment request.** The client repeats a request in two cases only: a 401, once, after a token
+refresh, and an HTTP 429 with back-off for the calls that are reads (the OAuth token and the STK query). A timeout
+or a 429 on a STK push leaves you not knowing whether the prompt reached the phone. Replaying
 it can prompt the customer twice. That decision belongs to the caller, who has the order and the STK query to
 find out what happened.
 
@@ -95,8 +96,11 @@ comfort, so you supply the addresses.
 
 ## What I'd do differently, and what's next
 
-I would start from recorded sandbox traffic rather than the documentation. Every fixture here is shaped after
-the public docs, and the first thing I would do with sandbox access is replace them. I would also build the
+I would start from recorded sandbox traffic rather than the documentation. Most fixtures here are shaped after
+the public docs. A second set in `tests/Fixtures/observed-2026-11-28` is reconstructed from what a different
+project, an M-Pesa gateway, saw when it sent real prompts through the sandbox that day; this library itself still
+has not been run there. The first thing I would do with sandbox access is run `bin/sandbox-smoke` and replace
+the documentation-shaped fixtures with real recordings. I would also build the
 transactional idempotency mode earlier: it is the real answer when ledger and store share a database. Next
 steps: that mode, a Laravel package that is run in CI instead of copy-in snippets, and a test that replays
 real recorded callbacks against the parser.
@@ -107,6 +111,8 @@ Portfolio build. It runs locally against its own mock with synthetic data; there
 deployments. **Unverified against live Daraja:** every request and response shape beyond what the
 documentation shows, the exact error codes, the full result-code list, the C2B URL rules, B2C versions, the
 Reversal identifier, how `SecurityCredential` works with Safaricom's real certificate, and how often and for
-how long Safaricom retries callbacks. The `500.001.1001` "still processing" query error is taken from developer
-reports. The Laravel files were only syntax-checked. See [GOING-LIVE.md](GOING-LIVE.md) before pointing this
+how long Safaricom retries callbacks. A few STK answers (the `Balance` item without a value, the 1032 and 1037
+wording, the `500.001.1001` "still processing" query answer, HTTP 429) were seen through a separate gateway
+project on 2026-11-28 and are handled and tested here as such; see the README section "What the real sandbox did".
+The Laravel files were only syntax-checked. See [GOING-LIVE.md](GOING-LIVE.md) before pointing this
 at real money.

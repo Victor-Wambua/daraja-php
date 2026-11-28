@@ -16,7 +16,9 @@
 </div>
 
 > **Status: portfolio build.** It runs locally against its own mock server with synthetic data.
-> It has **never been run against Safaricom's live or sandbox API**. See [what is unverified](#status-and-roadmap).
+> It has **never been run against Safaricom's live or sandbox API**. A separate project did send real prompts through the
+> sandbox on 2026-11-28 and its observations are built into the tests and the mock. See
+> [what was observed and what this library has run against](#what-the-real-sandbox-did-and-what-this-library-has-run-against).
 
 ## The problem
 
@@ -56,6 +58,7 @@ answers (accept, cancel, no funds, timeout, callback twice, out of order, lost),
   timestamp, token cache, strict callback parser, idempotency store, cross-check) and of the mock's OAuth, STK and callback behaviour. Nothing is sent anywhere.
 - **The port is tested against the real code.** `demo/tools/golden.php` runs inputs through the real library, including the real client against the
   real mock in process, and `demo/test/golden.json` holds the answers. CI fails if the port or the PHP code drifts. The PHP snippets on the page are cut verbatim from `examples/`, and CI re-cuts them.
+- **What is verified:** the page says so itself. Like the library it has never been run against Safaricom's sandbox. The scenarios show daraja-php against its own mock, including the answers copied from the 2026-11-28 observations below (a pending status check, HTTP 429 with back-off, the 1032 and 1037 wording).
 - **Not ported:** C2B, B2C, Transaction Status, Reversal, the IP allow-list, the SQLite store and the mock's own console. Three scenarios (callback overtakes your app, stale cancel, changed amount) are injected by the demo; the mock cannot produce them.
 - Develop it with `cd demo && npm test`, `npm run smoke` (Playwright), `npm run golden` and `npm run snippets`. There is no build step.
 
@@ -158,10 +161,14 @@ docs/           CASE-STUDY.md, GOING-LIVE.md, screenshots/
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--port` | `4150` | Port to listen on (loopback only unless `--allow-remote`) |
-| `--stk-timeout` | `60` | Seconds before an unanswered prompt times out with code 1037 |
+| `--stk-timeout` | `26` | Seconds before an unanswered prompt times out with code 1037 (26 s is what the sandbox did, see below) |
+| `--query-pending` | `empty` | What the STK query says while a prompt is unanswered: `empty`, `not-exist` or `processing` (all HTTP 500, `500.001.1001`) |
 | `--retry-delays` | `1,3,10,30` | Seconds between callback retries (a test aid, not a claim about Safaricom) |
 | `--token-ttl` | `3599` | OAuth token lifetime, handy for testing refresh |
 | `--consumer-key/--consumer-secret/--shortcode/--passkey` | fake values | What the mock accepts |
+
+To make the next calls answer HTTP 429 with the sandbox's rate limit body, so you can watch the client back off:
+`curl -X POST -H 'Content-Type: application/json' -d '{"rateLimit": 2}' http://127.0.0.1:4150/console/api/faults`.
 
 Routes: `GET /oauth/v1/generate`, `POST /mpesa/stkpush/v1/processrequest`, `/mpesa/stkpushquery/v1/query`,
 `/mpesa/c2b/v1|v2/registerurl`, `/mpesa/c2b/v1/simulate`, `/mpesa/b2c/v1/paymentrequest`,
@@ -175,7 +182,7 @@ composer analyse   # PHPStan level max over src, tests and bin
 composer lint      # PHP-CS-Fixer (PSR-12 + strict rules), dry run
 ```
 
-Last full run on PHP 8.4: **279 tests, 752 assertions, all passing** (267 unit, 12 integration), PHPStan level max clean,
+Last full run on PHP 8.4: **336 tests, 1122 assertions, all passing** (unit plus the localhost integration suite), PHPStan level max clean,
 code style clean. CI runs the same on PHP 8.3 and 8.4. Nothing in the suite touches the internet.
 
 Covered: phone and amount validation, request bodies and the password/timestamp, token caching, expiry margin,
@@ -186,6 +193,8 @@ retry scheduling, and a full STK flow over real HTTP: accept, cancel, wrong PIN,
 retry until the receiver recovers, duplicate delivery credited once, lost callback reconciled by query, C2B.
 
 Fixtures in `tests/Fixtures` are **shaped after Safaricom's public documentation; not recorded from live traffic**.
+The exception is `tests/Fixtures/observed-2026-11-28/`: shapes and strings a different project saw through the real sandbox,
+reconstructed with made-up ids (see below). Neither set was recorded by this library.
 
 ## Configuration
 
@@ -200,20 +209,71 @@ Fixtures in `tests/Fixtures` are **shaped after Safaricom's public documentation
 
 See [`.env.example`](.env.example) and [`docs/GOING-LIVE.md`](docs/GOING-LIVE.md).
 
+## What the real sandbox did, and what this library has run against
+
+Two different things, kept apart on purpose.
+
+**Observed by the M-Pesa gateway project, through the gateway, on 2026-11-28.** The author's separate
+[mpesa-gateway](https://github.com/Victor-Wambua/mpesa-gateway) sent real STK prompts through Safaricom's **sandbox** to real phones and
+recorded what came back. Two KES 1 payments were completed with a PIN on the owner's own numbers; other prompts were cancelled or
+left unanswered. It is a small sample, it is **not Safaricom's contract**, and whether a sandbox success debits a real wallet was not checked.
+
+| Seen | What daraja-php does with it |
+| --- | --- |
+| The STK push body was accepted: `ResponseCode "0"`, `"Success. Request accepted for processing"`, `CheckoutRequestID` like `ws_CO_<ddMMyyyyHHmmss><msisdn>` | The mock builds ids in that shape. |
+| Success callback: result 0 after 9 to 11 s; the `Balance` item has a `Name` and **no `Value` key** | The parser accepts it (the value is `null`), the mock sends it, a test pins it. |
+| Cancel: 1032, `"Request Cancelled by user."`, after about 8 to 16 s | Wording copied into the mock and the tests. |
+| No answer: 1037, `"No response from user."`, after about 26 s; the prompt lasts about 25 s | Mock default `--stk-timeout` is now 26. Constants in `Daraja\Stk\ObservedTiming`. |
+| STK query while a payment was still processing: HTTP 500, `500.001.1001`, an **empty** `errorMessage` (or `"The transaction does not Exist"`) | Returned as `pending: true`, never as a failure and never as paid. Only with HTTP 500 and a known message: Safaricom's docs give the same code other meanings (wrong merchant or credentials, "Unable to lock subscriber"), so any other message is raised as an error. |
+| STK query after completion: HTTP 200, `ResponseCode` and `ResultCode` as **strings** | Parsed as before; a test pins it. |
+| HTTP 429 under load with an Apigee `fault` body (`Spike arrest violation`, 30 messages a minute, burst 3) | `RateLimitException`; the OAuth token and STK query calls back off (2 s, 4 s, 8 s, capped, honouring `Retry-After`) and retry; a payment request is **never** replayed for you. |
+
+The reconstructed bodies are in [`tests/Fixtures/observed-2026-11-28/`](tests/Fixtures/observed-2026-11-28/) (made-up ids, not raw captures),
+`tests/Unit/ObservedSandboxTest.php` proves the library copes with each, and the mock can produce each one
+(`--query-pending`, `POST /console/api/faults`, its default callbacks).
+
+**What this library has run against: nothing real.** daraja-php itself has still **never been run against Safaricom's sandbox or live API**.
+Its tests use scripted HTTP and its own mock. It stays that way until the owner runs the smoke script below with their own credentials and phone.
+
+### `bin/sandbox-smoke`
+
+One careful, manual run against the real sandbox: OAuth token, one STK push, then a polling STK query until the sandbox gives a final answer.
+CI and the test suite never run it and never call a real endpoint.
+
+```bash
+export DARAJA_CONSUMER_KEY=...        # your Daraja sandbox app
+export DARAJA_CONSUMER_SECRET=...
+export DARAJA_SHORTCODE=...           # the sandbox short code
+export DARAJA_PASSKEY=...
+export DARAJA_CALLBACK_URL=https://...  # a public https URL; the script does not run a server
+bin/sandbox-smoke --i-own-this-number=2547XXXXXXXX --dry-run   # check the settings, send nothing
+bin/sandbox-smoke --i-own-this-number=2547XXXXXXXX             # sends ONE real prompt to that phone
+```
+
+- Settings come from the environment only, never from arguments, and are never printed. The full phone number is masked
+  (`2547****001`), including inside the `CheckoutRequestID`, which contains it.
+- It refuses to run without `--i-own-this-number`, so name only a phone you own: it receives a real prompt.
+- The amount is fixed at KES 1 and cannot be raised. It only talks to the sandbox (`DARAJA_ENV=production` and `DARAJA_BASE_URL` are refused).
+- It polls the STK query every 6 s for up to 90 s. Exit codes: `0` the sandbox confirmed the payment, `1` refused to run,
+  `2` the sandbox or the network failed (including persistent HTTP 429), `3` no final answer in time, `4` the payment did not complete.
+- Because it does not receive the callback, it settles on the STK query alone. Whether approving a sandbox payment debits a real wallet has not been checked.
+
 ## Status and roadmap
 
 Portfolio build, runs locally with synthetic data. Honest limits:
 
-- **Not verified against live Daraja or its sandbox.** Request and response shapes follow the public documentation.
-  Result codes beyond the common ones, exact error codes and messages, field length limits, the C2B URL rules,
+- **Not run against live Daraja or its sandbox.** Request and response shapes follow the public documentation, plus the
+  handful of STK answers [observed through the gateway](#what-the-real-sandbox-did-and-what-this-library-has-run-against).
+  Result codes beyond 0, 1032 and 1037, other error codes and messages, field length limits, the C2B URL rules,
   B2C v1 vs v3 and the Reversal identifier type are from documentation and developer reports, not from a recorded call.
-- The `500.001.1001` "still processing" answer from STK query is treated as pending. That comes from developer reports.
+- The `500.001.1001` "still processing" answer from STK query is treated as pending only with HTTP 500 and the messages seen
+  (empty, "The transaction does not Exist") or reported earlier. It can also mean a real misconfiguration, so bound your polling.
 - `SecurityCredential` encryption is tested with a locally generated key, not Safaricom's certificate.
 - Safaricom's own callback retry behaviour is unknown to this project. The mock's retries are a test aid.
 - Only PHP 8.4 was run locally; PHP 8.3 is covered by CI.
 
 Next: a transactional idempotency mode (claim and ledger write in one DB transaction), a Laravel package that is
-actually run in CI, dynamic QR and Tanda-style APIs, and recording real sandbox traffic into fixtures.
+actually run in CI, dynamic QR and Tanda-style APIs, and recording real sandbox traffic into fixtures (start with `bin/sandbox-smoke`).
 
 ## Design notes for the demo
 

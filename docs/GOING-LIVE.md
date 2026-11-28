@@ -1,7 +1,8 @@
 # Going live checklist
 
-This library has not been run against Safaricom's live or sandbox API. Treat the first sandbox run as a
-test of the library as much as of your app, and do not skip the sandbox. Work through this list in order.
+This library has not been run against Safaricom's live or sandbox API (the README says exactly what a separate
+gateway project saw there on 2026-11-28). Treat the first sandbox run as a test of the library as much as of your app,
+and do not skip the sandbox. `bin/sandbox-smoke` is the guarded way to make that first run. Work through this list in order.
 
 ## 1. Credentials
 
@@ -52,6 +53,8 @@ test of the library as much as of your app, and do not skip the sandbox. Work th
 
 ## 7. Before the first real shilling
 
+- [ ] Run `bin/sandbox-smoke --i-own-this-number=2547XXXXXXXX` once with your own sandbox credentials and phone (KES 1, secrets never printed).
 - [ ] Run the full flow in Safaricom's sandbox, including a wrong PIN, a cancel and a timeout.
+- [ ] Keep polling the STK query bounded: `500.001.1001` can mean "still processing" or a real misconfiguration, so stop after your own deadline and reconcile by hand.
 - [ ] Replace the fixtures in `tests/Fixtures` with real recorded sandbox responses and re-run the tests.
 - [ ] Make one live payment of the smallest amount and reconcile it by hand end to end.
