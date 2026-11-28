@@ -12,8 +12,9 @@ final readonly class Scenarios
     /** action => [status, ResultCode, ResultDesc] */
     private const OUTCOMES = [
         'accept' => ['success', 0, 'The service request is processed successfully.'],
-        'cancel' => ['cancelled', 1032, 'Request cancelled by user'],
-        'timeout' => ['timeout', 1037, 'DS timeout user cannot be reached'],
+        // The 0, 1032 and 1037 descriptions are the strings seen through the gateway on 2026-11-28.
+        'cancel' => ['cancelled', 1032, 'Request Cancelled by user.'],
+        'timeout' => ['timeout', 1037, 'No response from user.'],
         'insufficient' => ['insufficient_funds', 1, 'The balance is insufficient for the transaction'],
         'wrong_pin' => ['wrong_pin', 2001, 'The initiator information is invalid.'],
     ];

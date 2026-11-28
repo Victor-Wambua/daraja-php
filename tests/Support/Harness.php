@@ -8,6 +8,7 @@ use Daraja\Cache\ArrayCache;
 use Daraja\Config\DarajaConfig;
 use Daraja\Config\Environment;
 use Daraja\Daraja;
+use Daraja\Http\RetryPolicy;
 use Daraja\Support\FrozenClock;
 use Psr\Http\Message\ResponseInterface;
 
@@ -29,6 +30,24 @@ final readonly class Harness
     public static function make(ResponseInterface|\Throwable ...$responses): self
     {
         return self::with(self::config(), true, ...$responses);
+    }
+
+    /**
+     * Like make(), but pauses between rate limit retries are recorded instead of slept.
+     *
+     * @param list<int> $sleeps filled with each pause, in milliseconds
+     */
+    public static function recordingSleeps(array &$sleeps, ?RetryPolicy $retry, ResponseInterface|\Throwable ...$responses): self
+    {
+        $http = new RecordingClient(RecordingClient::json(200, Fixtures::raw('oauth_token')), ...$responses);
+        $clock = new FrozenClock('2026-01-15 09:30:45 UTC');
+        $cache = new ArrayCache($clock);
+        $config = self::config();
+        $record = static function (int $ms) use (&$sleeps): void {
+            $sleeps[] = $ms;
+        };
+
+        return new self(Daraja::create($config, $http, $cache, null, $clock, $retry ?? new RetryPolicy(jitterRatio: 0.0), $record), $http, $clock, $cache, $config);
     }
 
     public static function config(Environment $env = Environment::Sandbox, ?string $baseUrl = null): DarajaConfig

@@ -699,7 +699,7 @@ pre.payload {
   }
 
   renderPhoneInitial();
-  function renderPhoneInitial() { S.data = { pending: [], transactions: [], wire: [], config: { baseUrl: location.origin, retryDelays: [], stkTimeoutSeconds: 60 } }; renderPhone(); S.data = null; }
+  function renderPhoneInitial() { S.data = { pending: [], transactions: [], wire: [], config: { baseUrl: location.origin, retryDelays: [], stkTimeoutSeconds: 26 } }; renderPhone(); S.data = null; }
   refresh();
   setInterval(refresh, 1000);
   setInterval(() => { tickClock(); if (S.data && S.tab === 'pay' && S.data.transactions.some((t) => t.deliveries.some((d) => d.status === 'pending'))) renderList(); }, 1000);

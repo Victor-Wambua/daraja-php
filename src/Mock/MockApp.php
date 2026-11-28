@@ -113,6 +113,13 @@ final class MockApp
 
     private function mpesa(MockRequest $r): MockResponse
     {
+        if ($this->store->takeRateLimit()) {
+            // The body seen through the gateway on 2026-11-28 when the sandbox was under load.
+            return MockResponse::json(429, ['fault' => [
+                'faultstring' => 'Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}',
+                'detail' => ['errorcode' => 'policies.ratelimit.SpikeArrestViolation'],
+            ]]);
+        }
         $header = $r->header('authorization');
         if (!str_starts_with($header, 'Bearer ') || !$this->tokens->isValid(substr($header, 7), $this->clock->now()->getTimestamp())) {
             return $this->error(401, '404.001.03', 'Invalid Access Token');
@@ -168,7 +175,7 @@ final class MockApp
         $now = $this->clock->now();
         $nowF = $this->scenarios->now();
         $merchantId = Ids::merchantRequestId();
-        $checkoutId = Ids::checkoutRequestId($now);
+        $checkoutId = $this->newCheckoutId($now, $phone);
         $this->store->insertTransaction([
             'kind' => 'stk',
             'status' => 'pending',
@@ -195,6 +202,20 @@ final class MockApp
         ]);
     }
 
+    /**
+     * The id is built from the second and the phone number, so two pushes to the same phone in the same second
+     * would collide. The mock then moves the second forward until the id is free.
+     */
+    private function newCheckoutId(\DateTimeImmutable $now, string $msisdn): string
+    {
+        for ($i = 0; ; ++$i) {
+            $id = Ids::checkoutRequestId($now->modify('+' . $i . ' seconds'), $msisdn);
+            if ($this->store->transactionByCheckoutId($id) === null) {
+                return $id;
+            }
+        }
+    }
+
     private function stkQuery(Payload $b): MockResponse
     {
         $this->checkShortCodeAndPassword($b);
@@ -204,7 +225,15 @@ final class MockApp
             throw new BadField('CheckoutRequestID');
         }
         if ($txn->status === 'pending') {
-            return $this->error(500, '500.001.1001', 'The transaction is being processed');
+            // Seen in the sandbox on 2026-11-28: HTTP 500 with this code and either an empty errorMessage or
+            // "The transaction does not Exist", with the CheckoutRequestID as requestId. Which one is a config choice.
+            $message = match ($this->config->queryPendingStyle) {
+                'not_exist' => 'The transaction does not Exist',
+                'processing' => 'The transaction is being processed',
+                default => '',
+            };
+
+            return $this->error(500, '500.001.1001', $message, $txn->checkoutRequestId);
         }
 
         return MockResponse::json(200, [
@@ -486,10 +515,10 @@ final class MockApp
         return filter_var($url, FILTER_VALIDATE_URL) !== false && preg_match('#^https?://#i', $url) === 1;
     }
 
-    private function error(int $status, string $code, string $message): MockResponse
+    private function error(int $status, string $code, string $message, ?string $requestId = null): MockResponse
     {
         return MockResponse::json($status, [
-            'requestId' => Ids::merchantRequestId(),
+            'requestId' => $requestId ?? Ids::merchantRequestId(),
             'errorCode' => $code,
             'errorMessage' => $message,
         ]);
@@ -595,7 +624,7 @@ final class MockApp
                     'kind' => 'stk',
                     'status' => 'pending',
                     'merchant_request_id' => Ids::merchantRequestId(),
-                    'checkout_request_id' => Ids::checkoutRequestId($this->clock->now()),
+                    'checkout_request_id' => $this->newCheckoutId($this->clock->now(), $msisdn->value),
                     'shortcode' => $this->config->shortCode,
                     'party_b' => $this->config->shortCode,
                     'txn_type' => 'CustomerPayBillOnline',
@@ -609,6 +638,15 @@ final class MockApp
                 ]);
 
                 return MockResponse::json(200, ['id' => $id]);
+            }
+            if ($path === '/console/api/faults') {
+                $count = $body->int('rateLimit');
+                if ($count < 0 || $count > 100) {
+                    return MockResponse::json(400, ['error' => 'rateLimit must be between 0 and 100']);
+                }
+                $this->store->armRateLimit($count);
+
+                return MockResponse::json(200, ['ok' => true, 'rateLimit' => $count]);
             }
             if ($path === '/console/api/reset') {
                 $this->store->reset();

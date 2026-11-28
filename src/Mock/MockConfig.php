@@ -10,9 +10,17 @@ namespace Daraja\Mock;
  */
 final readonly class MockConfig
 {
+    public const PENDING_STYLES = ['empty', 'not_exist', 'processing'];
+
     /**
      * @param list<float> $retryDelays seconds to wait before retry 1, 2, 3...; the last value repeats.
      *                                 With N delays a callback is attempted N + 1 times in total.
+     * @param int $stkTimeoutSeconds   how long an unanswered prompt lives before result 1037. 26 is what was seen
+     *                                 in the sandbox on 2026-11-28 (the prompt lasted about 25 seconds).
+     * @param string $queryPendingStyle what the STK query says while a prompt is unanswered: "empty" (HTTP 500,
+     *                                 500.001.1001, empty errorMessage), "not_exist" (same, "The transaction does not
+     *                                 Exist") or "processing" ("The transaction is being processed", older reports).
+     *                                 The first two were seen in the sandbox on 2026-11-28.
      */
     public function __construct(
         public string $consumerKey = 'mock-consumer-key',
@@ -20,12 +28,16 @@ final readonly class MockConfig
         public string $shortCode = '174379',
         public string $passKey = 'mock-passkey-not-a-real-secret',
         public int $tokenTtlSeconds = 3599,
-        public int $stkTimeoutSeconds = 60,
+        public int $stkTimeoutSeconds = 26,
         public array $retryDelays = [1.0, 3.0, 10.0, 30.0],
         public string $signingKey = 'mock-signing-key',
         public string $baseUrl = 'http://127.0.0.1:4150',
         public int $callbackTimeoutSeconds = 5,
+        public string $queryPendingStyle = 'empty',
     ) {
+        if (!\in_array($queryPendingStyle, self::PENDING_STYLES, true)) {
+            throw new \InvalidArgumentException('queryPendingStyle must be one of: ' . implode(', ', self::PENDING_STYLES));
+        }
     }
 
     /** @return array<string, mixed> */
@@ -42,6 +54,7 @@ final readonly class MockConfig
             'signingKey' => $this->signingKey,
             'baseUrl' => $this->baseUrl,
             'callbackTimeoutSeconds' => $this->callbackTimeoutSeconds,
+            'queryPendingStyle' => $this->queryPendingStyle,
         ];
     }
 
@@ -71,6 +84,7 @@ final readonly class MockConfig
             signingKey: $str('signingKey', $defaults->signingKey),
             baseUrl: $str('baseUrl', $defaults->baseUrl),
             callbackTimeoutSeconds: $int('callbackTimeoutSeconds', $defaults->callbackTimeoutSeconds),
+            queryPendingStyle: \in_array($data['queryPendingStyle'] ?? null, self::PENDING_STYLES, true) ? (string) $data['queryPendingStyle'] : $defaults->queryPendingStyle,
         );
     }
 }

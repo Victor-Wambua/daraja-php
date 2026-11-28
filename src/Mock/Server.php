@@ -59,6 +59,11 @@ final class Server
             $delays[] = (float) $d;
         }
 
+        $pendingStyle = str_replace('-', '_', $o['query-pending'] ?? 'empty');
+        if (!\in_array($pendingStyle, MockConfig::PENDING_STYLES, true)) {
+            throw new \InvalidArgumentException('--query-pending must be empty, not-exist or processing');
+        }
+
         $display = ($host === '0.0.0.0' ? '127.0.0.1' : $host);
         $config = new MockConfig(
             consumerKey: $o['consumer-key'] ?? 'mock-consumer-key',
@@ -66,10 +71,11 @@ final class Server
             shortCode: $o['shortcode'] ?? '174379',
             passKey: $o['passkey'] ?? 'mock-passkey-not-a-real-secret',
             tokenTtlSeconds: (int) ($o['token-ttl'] ?? 3599),
-            stkTimeoutSeconds: (int) ($o['stk-timeout'] ?? 60),
+            stkTimeoutSeconds: (int) ($o['stk-timeout'] ?? 26),
             retryDelays: $delays,
             signingKey: bin2hex(random_bytes(16)),
             baseUrl: 'http://' . $display . ':' . $port,
+            queryPendingStyle: $pendingStyle,
         );
 
         $dbPath = $o['db'] ?? sys_get_temp_dir() . '/daraja-mock-' . $port . '.sqlite';
@@ -204,7 +210,9 @@ final class Server
               --consumer-secret=...
               --shortcode=174379
               --passkey=...
-              --stk-timeout=60        Seconds before an unanswered STK prompt times out (code 1037)
+              --stk-timeout=26        Seconds before an unanswered STK prompt times out (code 1037)
+              --query-pending=empty   What the STK query says while the prompt is unanswered:
+                                      empty | not-exist | processing (all HTTP 500, 500.001.1001)
               --retry-delays=1,3,10,30  Seconds between callback delivery retries
               --token-ttl=3599        OAuth token lifetime in seconds
               --db=PATH               SQLite file (default: system temp dir, wiped on start)

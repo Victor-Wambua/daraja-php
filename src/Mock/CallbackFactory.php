@@ -8,7 +8,8 @@ use Daraja\Support\Json;
 
 /**
  * Builds the callback bodies the mock POSTs to your server. The shapes follow Safaricom's public
- * documentation; they were not recorded from live traffic.
+ * documentation, adjusted for what a real sandbox success callback looked like through the project's gateway on
+ * 2026-11-28 (a Balance item without a Value). Everything else is not recorded from live traffic.
  */
 final class CallbackFactory
 {
@@ -26,6 +27,8 @@ final class CallbackFactory
                 'Item' => [
                     ['Name' => 'Amount', 'Value' => (float) ($txn->amountCents / 100)],
                     ['Name' => 'MpesaReceiptNumber', 'Value' => $txn->receipt],
+                    // Seen in the sandbox on 2026-11-28: a Balance item with a Name and no Value key at all.
+                    ['Name' => 'Balance'],
                     ['Name' => 'TransactionDate', 'Value' => (int) $now->setTimezone(new \DateTimeZone('Africa/Nairobi'))->format('YmdHis')],
                     ['Name' => 'PhoneNumber', 'Value' => (int) $txn->msisdn],
                 ],

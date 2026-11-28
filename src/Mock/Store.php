@@ -82,6 +82,10 @@ final class Store
                 validation_url TEXT NOT NULL,
                 response_type TEXT NOT NULL
             );
+            CREATE TABLE IF NOT EXISTS meta (
+                name TEXT PRIMARY KEY,
+                value INTEGER NOT NULL
+            );
             CREATE TABLE IF NOT EXISTS wire_log (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 at REAL NOT NULL,
@@ -97,7 +101,23 @@ final class Store
 
     public function reset(): void
     {
-        $this->pdo->exec('DELETE FROM transactions; DELETE FROM deliveries; DELETE FROM c2b_urls; DELETE FROM wire_log;');
+        $this->pdo->exec('DELETE FROM transactions; DELETE FROM deliveries; DELETE FROM c2b_urls; DELETE FROM wire_log; DELETE FROM meta;');
+    }
+
+    /** Make the next $count calls to /mpesa/ answer HTTP 429 (a test aid for rate limit handling). */
+    public function armRateLimit(int $count): void
+    {
+        $statement = $this->pdo->prepare('INSERT INTO meta (name, value) VALUES (\'rate_limit\', ?) ON CONFLICT(name) DO UPDATE SET value = excluded.value');
+        $statement->execute([max(0, $count)]);
+    }
+
+    /** True once for each armed 429, then false. */
+    public function takeRateLimit(): bool
+    {
+        $statement = $this->pdo->prepare('UPDATE meta SET value = value - 1 WHERE name = \'rate_limit\' AND value > 0');
+        $statement->execute();
+
+        return $statement->rowCount() === 1;
     }
 
     /** @param array<string, string|int|float|null> $fields column => value, columns must be trusted constants */

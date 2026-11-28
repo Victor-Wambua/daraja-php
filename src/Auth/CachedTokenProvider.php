@@ -97,7 +97,7 @@ final class CachedTokenProvider implements TokenProvider
                 'Accept' => 'application/json',
             ],
         );
-        $response = $this->transport->send($request);
+        $response = $this->transport->send($request, true);
         $fetchSeconds = (hrtime(true) - $started) / 1_000_000_000;
         $status = $response->getStatusCode();
         $body = (string) $response->getBody();

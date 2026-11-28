@@ -18,11 +18,21 @@ final readonly class StkService
     public const QUERY_PATH = '/mpesa/stkpushquery/v1/query';
 
     /**
-     * Error code Daraja has been reported to return from the query endpoint while the customer
-     * has not yet answered ("The transaction is being processed"). Treated as "pending", not as a failure.
-     * Taken from developer reports, not from a recorded live call; verify against your sandbox.
+     * The error code the STK query answered with, as HTTP 500, while a payment was still processing.
+     *
+     * Observed through the project's M-Pesa gateway against Safaricom's sandbox on 2026-11-28, not an official
+     * promise. The message was either empty or "The transaction does not Exist". Safaricom's own documentation gives
+     * the same code other meanings (a wrong merchant or credentials, "Unable to lock subscriber"), so the code alone
+     * is not read as "pending": see {@see self::isStillProcessing()}.
      */
     public const PENDING_ERROR_CODE = '500.001.1001';
+
+    /**
+     * Messages that go with {@see self::PENDING_ERROR_CODE} when the payment is still being processed, compared
+     * case-insensitively and ignoring a final full stop. The first two were seen in the sandbox on 2026-11-28; the
+     * third is the wording older developer reports use and the mock can still produce.
+     */
+    public const PENDING_ERROR_MESSAGES = ['', 'the transaction does not exist', 'the transaction is being processed'];
 
     public function __construct(
         private DarajaConfig $config,
@@ -81,15 +91,15 @@ final readonly class StkService
                 'Password' => StkPassword::generate($this->config->shortCode, $this->requirePassKey(), $timestamp),
                 'Timestamp' => $timestamp,
                 'CheckoutRequestID' => $checkoutRequestId,
-            ]);
+            ], safeToRepeat: true);
         } catch (ApiException $e) {
-            if ($e->errorCode === self::PENDING_ERROR_CODE) {
+            if (self::isStillProcessing($e)) {
                 return new StkQueryResult($checkoutRequestId, pending: true);
             }
             throw $e;
         }
 
-        // ResultCode is a string ("0") here but an integer in the callback; Payload::int accepts both.
+        // ResponseCode and ResultCode are strings ("0") here but ResultCode is an integer in the callback; Payload::int accepts both.
         return new StkQueryResult(
             checkoutRequestId: $response->optionalString('CheckoutRequestID') ?? $checkoutRequestId,
             pending: false,
@@ -97,6 +107,20 @@ final readonly class StkService
             resultDesc: $response->looseString('ResultDesc'),
             merchantRequestId: $response->optionalString('MerchantRequestID'),
         );
+    }
+
+    /**
+     * HTTP 500 with {@see self::PENDING_ERROR_CODE} and one of the known messages means "no final answer yet".
+     * It is not a failure and it is not proof of payment. Keep asking until a result arrives, a callback comes,
+     * or your own deadline passes. The same code with any other message, or with another status, is raised as an error.
+     */
+    public static function isStillProcessing(ApiException $e): bool
+    {
+        if ($e->httpStatus !== 500 || $e->errorCode !== self::PENDING_ERROR_CODE) {
+            return false;
+        }
+
+        return \in_array(strtolower(rtrim(trim($e->errorMessage), '.')), self::PENDING_ERROR_MESSAGES, true);
     }
 
     private function requirePassKey(): string

@@ -1,0 +1,6 @@
+{
+  "MerchantRequestID": "12345-67890123-1",
+  "CheckoutRequestID": "ws_CO_28112026101530254700000001",
+  "ResponseCode": "0",
+  "ResponseDescription": "Success. Request accepted for processing"
+}

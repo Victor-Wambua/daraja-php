@@ -1,0 +1,10 @@
+{
+  "Body": {
+    "stkCallback": {
+      "MerchantRequestID": "12345-67890123-1",
+      "CheckoutRequestID": "ws_CO_28112026101530254700000001",
+      "ResultCode": 1037,
+      "ResultDesc": "No response from user."
+    }
+  }
+}

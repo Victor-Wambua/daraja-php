@@ -10,6 +10,7 @@ use Daraja\Callback\StkCallback;
 use Daraja\Config\DarajaConfig;
 use Daraja\Daraja;
 use Daraja\Exception\AuthenticationException;
+use Daraja\Http\RetryPolicy;
 use Daraja\Safety\CallbackProcessor;
 use Daraja\Safety\ExpectedPayment;
 use Daraja\Safety\InMemoryIdempotencyStore;
@@ -231,6 +232,33 @@ final class MockServerFlowTest extends TestCase
         $query = $this->daraja->stk()->query($checkoutId);
         self::assertFalse($query->pending);
         self::assertTrue($query->isSuccessful());
+    }
+
+    public function testRateLimitedQueriesAreRetriedWithBackOffOverRealHttp(): void
+    {
+        $checkoutId = $this->pushOrder();
+        $armed = $this->consoleCall('POST', '/console/api/faults', ['rateLimit' => 2]);
+        self::assertSame(2, $armed['rateLimit']);
+
+        $sleeps = [];
+        $daraja = Daraja::create($this->config(), null, null, null, null, new RetryPolicy(jitterRatio: 0.0), static function (int $ms) use (&$sleeps): void {
+            $sleeps[] = $ms;
+        });
+        $query = $daraja->stk()->query($checkoutId);
+
+        self::assertTrue($query->pending, 'after two 429s the prompt is still waiting for the customer');
+        self::assertSame([2000, 4000], $sleeps);
+        $state = $this->consoleCall('GET', '/console/api/state');
+        $wire = $state['wire'];
+        self::assertIsArray($wire);
+        $statuses = array_values(array_filter(array_map(static fn (mixed $w): ?int => \is_array($w) && ($w['path'] ?? null) === '/mpesa/stkpushquery/v1/query' && \is_int($w['status'] ?? null) ? $w['status'] : null, $wire)));
+        sort($statuses);
+        self::assertSame([429, 429, 500], $statuses);
+    }
+
+    public function testTheFaultsEndpointValidatesItsInput(): void
+    {
+        self::assertArrayHasKey('error', $this->consoleCall('POST', '/console/api/faults', ['rateLimit' => 1000]));
     }
 
     public function testTheOauthTokenIsFetchedOnceAndReused(): void

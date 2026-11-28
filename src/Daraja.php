@@ -12,6 +12,7 @@ use Daraja\Cache\ArrayCache;
 use Daraja\Config\DarajaConfig;
 use Daraja\Http\ApiClient;
 use Daraja\Http\CurlClient;
+use Daraja\Http\RetryPolicy;
 use Daraja\Http\Transport;
 use Daraja\Reversal\ReversalService;
 use Daraja\Status\TransactionStatusService;
@@ -43,6 +44,8 @@ final readonly class Daraja
      * @param ClientInterface|null $http   Any PSR-18 client. Defaults to the bundled cURL client.
      * @param CacheInterface|null  $cache  Where the OAuth token is kept. Defaults to a per-process array cache,
      *                                     so pass a shared cache (APCu, Redis, files) to reuse tokens across requests.
+     * @param RetryPolicy|null     $retry  Back-off after HTTP 429, used for the OAuth token and the STK query only.
+     * @param (\Closure(int): void)|null $sleep Replaces the pause between retries (milliseconds). Useful in tests.
      */
     public static function create(
         DarajaConfig $config,
@@ -50,9 +53,11 @@ final readonly class Daraja
         ?CacheInterface $cache = null,
         ?LoggerInterface $logger = null,
         ?Clock $clock = null,
+        ?RetryPolicy $retry = null,
+        ?\Closure $sleep = null,
     ): self {
         $clock ??= new SystemClock();
-        $transport = new Transport($http ?? new CurlClient($config->timeoutSeconds), $logger ?? new NullLogger());
+        $transport = new Transport($http ?? new CurlClient($config->timeoutSeconds), $logger ?? new NullLogger(), $retry ?? new RetryPolicy(), $sleep);
         $tokens = new CachedTokenProvider($config, $transport, $cache ?? new ArrayCache($clock), $clock);
 
         return new self($config, new ApiClient($config, $transport, $tokens), $clock, $tokens);

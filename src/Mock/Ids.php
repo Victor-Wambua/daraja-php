@@ -25,9 +25,10 @@ final class Ids
         return \sprintf('%d-%d-%d', random_int(10000, 99999), random_int(10000000, 99999999), random_int(1, 9));
     }
 
-    public static function checkoutRequestId(\DateTimeImmutable $now): string
+    /** "ws_CO_" + ddMMyyyyHHmmss (East Africa Time) + the phone number: the shape seen in the sandbox on 2026-11-28. */
+    public static function checkoutRequestId(\DateTimeImmutable $now, string $msisdn): string
     {
-        return 'ws_CO_' . $now->setTimezone(new \DateTimeZone('Africa/Nairobi'))->format('YmdHis') . random_int(100000000, 999999999);
+        return 'ws_CO_' . $now->setTimezone(new \DateTimeZone('Africa/Nairobi'))->format('dmYHis') . $msisdn;
     }
 
     public static function conversationId(): string

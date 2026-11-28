@@ -18,7 +18,8 @@ use Daraja\Support\Payload;
  * Authenticated JSON POSTs to Daraja.
  *
  * A 401 means the cached token is no longer accepted, so the token is dropped and the call is
- * repeated exactly once. No other status is retried: replaying a payment request after a timeout
+ * repeated exactly once. HTTP 429 is repeated with back-off, but only for calls that say they are safe to
+ * repeat (the STK query). Nothing else is retried: replaying a payment request after a timeout
  * can charge a customer twice, so that decision is left to the caller.
  *
  * @internal
@@ -32,8 +33,11 @@ final readonly class ApiClient
     ) {
     }
 
-    /** @param array<string, mixed> $body */
-    public function post(string $path, array $body): Payload
+    /**
+     * @param array<string, mixed> $body
+     * @param bool                 $safeToRepeat true for read-only calls: HTTP 429 is then retried with back-off
+     */
+    public function post(string $path, array $body, bool $safeToRepeat = false): Payload
     {
         $json = Json::encode($body);
         for ($attempt = 1; ; ++$attempt) {
@@ -47,7 +51,7 @@ final readonly class ApiClient
                 ],
                 new Stream($json),
             );
-            $response = $this->transport->send($request);
+            $response = $this->transport->send($request, $safeToRepeat);
             $status = $response->getStatusCode();
             $raw = (string) $response->getBody();
 
@@ -60,7 +64,7 @@ final readonly class ApiClient
                 throw new AuthenticationException($e->getMessage(), $status, $e->errorCode, $e->errorMessage, $e->requestId, $e->rawBody);
             }
             if ($status < 200 || $status >= 300) {
-                throw ApiException::fromResponse($status, $raw);
+                throw ApiException::fromResponse($status, $raw, Transport::retryAfter($response));
             }
 
             try {
