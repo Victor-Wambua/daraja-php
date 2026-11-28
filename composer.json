@@ -37,7 +37,7 @@
             "Daraja\\Tests\\": "tests/"
         }
     },
-    "bin": ["bin/daraja-mock"],
+    "bin": ["bin/daraja-mock", "bin/sandbox-smoke"],
     "scripts": {
         "test": "phpunit --colors=always",
         "analyse": "phpstan analyse --memory-limit=1G",

@@ -1,0 +1,21 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+use Daraja\Smoke\SandboxSmoke;
+
+$autoload = [__DIR__ . '/../vendor/autoload.php', __DIR__ . '/../../../autoload.php'];
+foreach ($autoload as $file) {
+    if (is_file($file)) {
+        require $file;
+        break;
+    }
+}
+if (!class_exists(SandboxSmoke::class)) {
+    fwrite(STDERR, "Run `composer install` first.\n");
+    exit(1);
+}
+
+/** @var list<string> $argv */
+exit((new SandboxSmoke(getenv()))->run($argv));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 $finder = PhpCsFixer\Finder::create()
     ->in([__DIR__ . '/src', __DIR__ . '/tests', __DIR__ . '/examples/plain-php'])
-    ->append([__DIR__ . '/bin/daraja-mock']);
+    ->append([__DIR__ . '/bin/daraja-mock', __DIR__ . '/bin/sandbox-smoke']);
 
 return (new PhpCsFixer\Config())
     ->setRiskyAllowed(true)
