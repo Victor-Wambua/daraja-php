@@ -46,6 +46,7 @@
         <li><button type="button" class="link" data-try="duplicate">Callback delivered twice</button> The handler runs once.</li>
         <li><button type="button" class="link" data-try="out_of_order">Callback overtakes your app</button> Rejected with 422, then handled on retry.</li>
         <li><button type="button" class="link" data-try="lost">Callback never arrives</button> Ask Daraja with an STK query.</li>
+        <li><button type="button" class="link" data-try="rate_limited">Status check rate limited</button> HTTP 429: the client backs off and asks again.</li>
       </ol>
       <p class="small">Or type <code>12345</code> as the phone number and press Send.</p>
     </aside>
@@ -152,6 +153,7 @@
           <li>The strict callback parser, the result code mapping and the amount and phone cross-check.</li>
           <li>The idempotency state machine behind <code>CallbackProcessor</code>.</li>
           <li>The mock server's validation, error bodies, bearer tokens, callback bodies and retry schedule.</li>
+          <li>The pending-query rule (HTTP 500, <code>500.001.1001</code>, and a known message) and the back-off after HTTP 429.</li>
         </ul>
       </div>
       <div>
@@ -178,7 +180,7 @@
 
     <p><strong>How the port is kept honest.</strong> <code>demo/tools/golden.php</code> runs a set of inputs through the real PHP code, including the real client talking to the real mock in process, and writes the answers to <code>demo/test/golden.json</code>. The port must reproduce them exactly. CI fails if the PHP library changes and the file is not regenerated, or if the port disagrees.</p>
 
-    <p><strong>What is not verified.</strong> Like the library, this demo has never been run against Safaricom's sandbox or live API. It shows how daraja-php behaves against its own mock, not how Daraja behaves. Request and callback shapes follow Safaricom's public documentation.</p>
+    <p><strong>What is verified, and what is not.</strong> daraja-php, its mock and this page have <strong>never been run against Safaricom's sandbox or live API</strong>. That stays true until the owner runs <code>bin/sandbox-smoke</code> with their own credentials and phone. What exists is an observation from a different project: on 2026-11-28 the author's M-Pesa gateway sent real STK prompts through the sandbox, and a few answers it saw were copied into the library's tests and the mock: a success callback whose <code>Balance</code> item has no <code>Value</code>, the result descriptions for 1032 and 1037, a status check answering HTTP 500 with <code>500.001.1001</code> and an empty message while a payment was still processing, and HTTP 429 under load. That is a small sample seen through the gateway, not Safaricom's contract. The scenarios here show how daraja-php behaves against its own mock.</p>
 
     <p><strong>Your data.</strong> Nothing leaves the page. The form values are saved in this browser's local storage so a reload keeps them. After the first load the page also works offline.</p>
   </section>
@@ -193,6 +195,7 @@
     <h2 id="h-run">Run the real thing</h2>
     <p>Needs PHP 8.3 or newer with <code>curl</code> and <code>pdo_sqlite</code>, and Composer. Nothing needs the internet except <code>composer install</code>.</p>
     <div id="quickstart"></div>
+    <p>To see what the real sandbox does, run <code>bin/sandbox-smoke --i-own-this-number=2547XXXXXXXX</code> with your own Daraja sandbox credentials in the environment. It sends one KES 1 prompt to that phone, polls the STK query, and prints nothing secret. It is documented in the <a href="https://github.com/Victor-Wambua/daraja-php#what-the-real-sandbox-did-and-what-this-library-has-run-against">README</a>.</p>
     <p>Open the shop, press <strong>Pay now</strong>, then answer the prompt on the phone in the console. Tick <strong>Lose the callback</strong> first to practise the STK query path, or press <strong>Redeliver (duplicate)</strong> to check the order is credited once.</p>
   </section>
 </main>

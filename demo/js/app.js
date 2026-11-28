@@ -9,15 +9,16 @@ const FIELDS = ['phone', 'amount', 'accountReference', 'transactionDesc', 'callb
 
 const SHOWS = {
   accept: 'The whole happy path: a token, the push, the callback, and an order that is paid once. Note how the Password is built from the short code, the passkey and the East Africa Time stamp.',
-  cancel: 'A failed payment is still a callback. The handler records the outcome. There is no receipt, because no money moved.',
+  cancel: 'A failed payment is still a callback. The handler records the outcome. There is no receipt, because no money moved. The wording "Request Cancelled by user." is what the real sandbox sent.',
   insufficient: 'A failed payment is still a callback. The library maps result code 1 to InsufficientFunds, and your code decides what to tell the customer.',
   wrong_pin: 'A failed payment is still a callback. Result code 2001 maps to WrongPin. The description is the mock’s wording, not necessarily Safaricom’s.',
-  timeout: 'Silence is also an outcome. After the timeout the mock sends result code 1037, and the order closes as timed out instead of waiting forever.',
+  timeout: 'Silence is also an outcome. After 26 seconds, the delay seen in the real sandbox, the mock sends result code 1037, "No response from user.", and the order closes as timed out instead of waiting forever.',
   duplicate: 'Both deliveries get HTTP 200, so Daraja stops retrying. Only the first one runs your handler: the second finds its key already completed.',
   out_of_order: 'A callback for a request your app does not know yet is rejected with HTTP 422, not dropped. The mock retries, and once the id is saved the retry is handled.',
   stale_cancel: 'The idempotency key is the CheckoutRequestID, so a contradictory later callback for the same request is acknowledged and ignored. The order stays paid.',
   tampered: 'The amount in the callback does not match the order, so the handler never runs and the order stays pending. Every retry is rejected the same way. Settling it would need an STK query.',
-  lost: 'Without a callback, the STK query is the fallback. While the customer has not answered, Daraja replies with an error that the library turns into pending: true instead of throwing.',
+  lost: 'Without a callback, the STK query is the fallback. While the payment is still processing, Daraja replies HTTP 500 with code 500.001.1001, which the library turns into pending: true instead of throwing. Pending means no answer yet, not failed and not paid.',
+  rate_limited: 'HTTP 429 means too many requests. The status check is a read, so the client repeats it after a growing pause (2 s, then 4 s here). A payment request would never be repeated for you. The 429 body is an API gateway fault, not Daraja\u2019s usual errorCode JSON.',
 };
 
 const STAGE_LABELS = {
@@ -29,7 +30,7 @@ const STAGE_LABELS = {
   handler: 'Run your handler',
 };
 const STAGE_WORDS = { pass: 'Passed', fail: 'Failed here', stop: 'Stopped here', skip: 'Skipped', none: 'Not reached' };
-const HTTP_TEXT = { 200: 'OK', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 405: 'Method Not Allowed', 422: 'Unprocessable Entity', 500: 'Internal Server Error' };
+const HTTP_TEXT = { 200: 'OK', 400: 'Bad Request', 401: 'Unauthorized', 404: 'Not Found', 405: 'Method Not Allowed', 422: 'Unprocessable Entity', 429: 'Too Many Requests', 500: 'Internal Server Error' };
 
 const state = {
   world: createWorld(),
@@ -197,15 +198,18 @@ function renderHttp(e) {
   } else if (e.label === 'STK Push') {
     text = 'A POST with the bearer token. The body is what the client builds from your request; the phone number is already normalised.';
   } else {
-    text = 'The same Password derivation with a fresh timestamp. The library treats Daraja’s "still processing" error as pending, not as a failure.';
+    text = 'The same Password derivation with a fresh timestamp. The library treats Daraja’s "still processing" answer (HTTP 500, 500.001.1001, empty or known message) as pending, not as a failure.';
   }
   let after = '';
   if (e.label === 'OAuth token') {
     after = '<p class="note">The access_token is the mock’s own signed token, computed in this page. The client caches it for expires_in minus a 60 second safety margin.</p>';
   }
+  if (e.label === 'STK query' && e.response.status === 429) {
+    after = '<p class="verdict wait">Refused for going too fast. The client waits and asks again.</p>';
+  }
   if (e.label === 'STK query' && e.result) {
     const r = e.result;
-    after = `<p class="verdict ${r.pending ? 'wait' : r.isSuccessful ? 'ok' : 'bad'}">${r.pending ? 'Result: pending, the customer has not answered.' : `Result: code ${r.resultCode}, ${r.outcome.replace('_', ' ')}.`}</p>`;
+    after = `<p class="verdict ${r.pending ? 'wait' : r.isSuccessful ? 'ok' : 'bad'}">${r.pending ? 'Result: pending, no final answer yet. Not paid and not failed.' : `Result: code ${r.resultCode}, ${r.outcome.replace('_', ' ')}.`}</p>`;
   }
   const when = fmtWhen(e.at);
   return `<li class="step step--http"><div class="step-head"><h4>${esc(e.title)}</h4><span class="meta">Your client to the mock</span>${when}</div><p>${esc(text)}</p>${requestBlock(e.request, { marks, copy: true })}${extra}${e.derivation ? derivationBlock(e.derivation) : ''}${responseBlock(e.response, { marks: [] })}${after}</li>`;

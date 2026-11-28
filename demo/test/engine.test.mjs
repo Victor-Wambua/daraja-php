@@ -20,6 +20,7 @@ test('every scenario ends in the state the explainer promises', () => {
     stale_cancel: { status: 'paid', handler: 1, outcomes: ['handled', 'duplicate'] },
     tampered: { status: 'pending', handler: 0, outcomes: ['rejected', 'rejected', 'rejected', 'rejected', 'rejected'] },
     lost: { status: 'paid', handler: 0, outcomes: [] },
+    rate_limited: { status: 'paid', handler: 1, outcomes: ['handled'] },
   };
   assert.deepEqual(Object.keys(expected).sort(), SCENARIOS.map((s) => s.id).sort());
   for (const [id, want] of Object.entries(expected)) {
@@ -71,10 +72,39 @@ test('a lost callback is settled by an STK query, with no receipt', () => {
   assert.equal(r.order.receipt, null);
 });
 
-test('the timeout scenario waits for the mock\'s 60 seconds', () => {
+test('the timeout scenario waits for the 26 seconds seen in the sandbox and uses its wording', () => {
   const r = run('timeout');
-  assert.equal(r.events.find((e) => e.kind === 'delivery').at, 60);
+  assert.equal(r.events.find((e) => e.kind === 'delivery').at, 26);
   assert.equal(r.txn.resultCode, 1037);
+  assert.equal(r.txn.resultDesc, 'No response from user.');
+});
+
+test('a cancel carries the wording seen in the sandbox', () => {
+  const r = run('cancel');
+  assert.equal(r.txn.resultDesc, 'Request Cancelled by user.');
+});
+
+test('the success callback has a Balance item without a Value, and the shop still gets paid', () => {
+  const r = run('accept');
+  const body = JSON.parse(r.events.find((e) => e.kind === 'delivery').request.body);
+  const items = body.Body.stkCallback.CallbackMetadata.Item;
+  assert.deepEqual(items.map((i) => i.Name), ['Amount', 'MpesaReceiptNumber', 'Balance', 'TransactionDate', 'PhoneNumber']);
+  assert.deepEqual(items[2], { Name: 'Balance' });
+  assert.equal(summarise(r).statusKey, 'paid');
+});
+
+test('the status check backs off 2 s then 4 s after two HTTP 429s, and the order is settled by the callback', () => {
+  const r = run('rate_limited');
+  const q = r.events.filter((e) => e.kind === 'http' && e.label === 'STK query');
+  assert.deepEqual(q.map((e) => e.response.status), [429, 429, 500]);
+  assert.equal(JSON.parse(q[0].response.body).fault.detail.errorcode, 'policies.ratelimit.SpikeArrestViolation');
+  assert.deepEqual(r.events.filter((e) => e.kind === 'time').map((e) => e.seconds), [2, 4]);
+  assert.equal(q[2].at - q[0].at, 6);
+  assert.equal(q[2].result.pending, true);
+  assert.equal(q.filter((e) => e.result).length, 1, 'only the answer the app acts on carries a result');
+  assert.equal(JSON.parse(q[2].response.body).errorMessage, '');
+  assert.equal(summarise(r).statusKey, 'paid');
+  assert.equal(r.order.paidVia, 'callback');
 });
 
 test('the token is fetched once and then reused across runs in the same world', () => {

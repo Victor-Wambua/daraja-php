@@ -11,7 +11,7 @@ import { sha256, hmacSha256Hex, toHex } from '../js/sha256.js';
 import {
   DarajaError, DarajaClient, CallbackProcessor, InMemoryIdempotencyStore, Money, Msisdn, EatTime, StkPassword, PhpFloat,
   darajaConfig, eatIso, eatTimestamp, expectedKes, isHttpUrl, jsonEncode, parseStkCallback, stkPushRequest,
-  TransactionType, MAX_BODY_BYTES, TokenIssuer, ProcessOutcome, BeginResult,
+  TransactionType, MAX_BODY_BYTES, TokenIssuer, ProcessOutcome, BeginResult, retryPolicy, retryDelayMs, isStillProcessing,
 } from '../js/daraja.js';
 import { MockDaraja, DEFAULT_MOCK_CONFIG, makeRng } from '../js/mock.js';
 
@@ -30,11 +30,10 @@ class TestClock {
   advance(s) { this.ms += s * 1000; }
 }
 
-/** Same replacements as normalise() in golden.php. */
+/** Same replacements as normalise() in golden.php. CheckoutRequestIDs are not random (second plus phone), so they stay. */
 function normalise(s) {
   return s
     .replace(/\b\d{5}-\d{8}-\d\b/g, '<id>')
-    .replace(/ws_CO_(\d{14})\d{9}/g, 'ws_CO_$1<n>')
     .replace(/"MpesaReceiptNumber","Value":"[A-HJ-NP-Z0-9]{10}"/g, '"MpesaReceiptNumber","Value":"<receipt>"');
 }
 
@@ -165,6 +164,14 @@ function describeCallback(cb) {
   };
 }
 
+test('the observed sandbox bodies are among the parser cases', () => {
+  const names = golden.callbacks.map((g) => g.name);
+  for (const n of ['observed success: Balance item without a Value', 'observed cancelled 1032', 'observed no response 1037']) assert.ok(names.includes(n), n);
+  const bal = golden.callbacks.find((g) => g.name === 'observed success: Balance item without a Value');
+  assert.equal(bal.ok, true);
+  assert.equal(bal.parsed.metadata.Balance, null);
+});
+
 test('the strict STK callback parser matches PHP on every body', () => {
   for (const g of golden.callbacks) {
     const c = cases.callbacks.find((x) => x.name === g.name);
@@ -273,6 +280,104 @@ test('the wire traffic (OAuth, push, query, callback) is byte-identical to the r
     assert.deepEqual(callbacks, g.callbacks, label);
   }
 });
+
+// ---------------------------------------------------------------- what the real sandbox did (seen through the gateway, 2026-11-28)
+
+function queued(c) {
+  const responses = [{ status: 200, headers: [], body: fixture('oauth_token').trim() }];
+  for (const r of c.responses) {
+    responses.push({ status: r.status, headers: r.headers ?? [], body: r.raw ?? fixture(r.fixture).trim() });
+  }
+  return responses;
+}
+
+test('pending answers, the 500.001.1001 look-alikes and HTTP 429 back-off match PHP', () => {
+  assert.ok(golden.queries.length >= 20);
+  for (const g of golden.queries) {
+    const c = cases.queries.find((x) => x.name === g.name);
+    const responses = queued(c);
+    const sleeps = [];
+    const sent = [];
+    const transport = (r) => { sent.push(r); return responses.shift(); };
+    const config = darajaConfig({ consumerKey: 'test-key', consumerSecret: 'test-secret', shortCode: '174379', passKey: 'test-passkey', baseUrl: 'https://sandbox.safaricom.co.ke' });
+    const client = new DarajaClient(config, transport, new TestClock(), { retry: retryPolicy({ jitterRatio: 0 }), sleep: (ms) => sleeps.push(ms) });
+    let outcome;
+    try {
+      if (g.kind === 'push') {
+        const p = client.stkPush(stkPushRequest({ amount: 1, phoneNumber: '0700000001', callbackUrl: 'https://shop.example/cb', accountReference: 'ORD-1', transactionDesc: 'Order' }));
+        outcome = { ok: true, checkoutRequestId: p.checkoutRequestId, responseCode: p.responseCode, responseDescription: p.responseDescription, customerMessage: p.customerMessage };
+      } else {
+        const q = client.stkQuery('ws_CO_28112026101530254700000001');
+        outcome = { ok: true, checkoutRequestId: q.checkoutRequestId, pending: q.pending, resultCode: q.resultCode, resultDesc: q.resultDesc, outcome: q.outcome, isSuccessful: q.isSuccessful };
+      }
+    } catch (e) {
+      assert.ok(e instanceof DarajaError, g.name + ': ' + e);
+      outcome = { ok: false, type: e.type, message: e.message, httpStatus: e.httpStatus, errorCode: e.errorCode, errorMessage: e.errorMessage };
+      if (e.type === 'RateLimitException') outcome.retryAfterSeconds = e.retryAfterSeconds;
+    }
+    assert.deepEqual(outcome, g.outcome, g.name);
+    assert.deepEqual(sleeps, g.sleeps, g.name + ' (pauses)');
+    assert.equal(sent.length, g.requests, g.name + ' (requests)');
+  }
+});
+
+test('isStillProcessing needs HTTP 500, the code and a known message', () => {
+  const err = (httpStatus, errorCode, errorMessage) => new DarajaError('ApiException', 'x', { httpStatus, errorCode, errorMessage });
+  assert.equal(isStillProcessing(err(500, '500.001.1001', '')), true);
+  assert.equal(isStillProcessing(err(500, '500.001.1001', 'The transaction does not Exist')), true);
+  assert.equal(isStillProcessing(err(500, '500.001.1001', 'The merchant does not exist')), false);
+  assert.equal(isStillProcessing(err(400, '500.001.1001', '')), false);
+  assert.equal(isStillProcessing(err(500, '500.001.1002', '')), false);
+  assert.equal(isStillProcessing(new Error('boom')), false);
+});
+
+test('retry delays double, cap, honour Retry-After and only ever add jitter', () => {
+  const p = retryPolicy({ maxRetries: 5, baseDelayMs: 1000, maxDelayMs: 5000, jitterRatio: 0.5 });
+  assert.deepEqual([1, 2, 3, 4].map((n) => retryDelayMs(p, n)), [1000, 2000, 4000, 5000]);
+  assert.equal(retryDelayMs(p, 1, null, 1), 1500);
+  assert.equal(retryDelayMs(p, 1, 3), 3000);
+  assert.equal(retryDelayMs(p, 1, 0), 1000);
+  assert.throws(() => retryPolicy({ baseDelayMs: 5000, maxDelayMs: 1000 }), { type: 'ConfigurationException' });
+});
+
+test('the mock answers a pending query in each observed style and the 429 fault body, like the PHP mock', () => {
+  for (const g of golden.mockPending) {
+    const clock = new TestClock();
+    const mock = new MockDaraja({ config: { ...DEFAULT_MOCK_CONFIG, queryPendingStyle: g.style }, clock, rng: makeRng(1) });
+    const config = darajaConfig({ consumerKey: 'mock-consumer-key', consumerSecret: 'mock-consumer-secret', shortCode: '174379', passKey: 'mock-passkey-not-a-real-secret', baseUrl: 'http://127.0.0.1:4150' });
+    const client = new DarajaClient(config, (r) => mock.handle(r), clock);
+    const push = client.stkPush(stkPushRequest({ amount: 1, phoneNumber: '0700000001', callbackUrl: 'http://127.0.0.1:4151/cb', accountReference: 'ORD-1', transactionDesc: 'Order' }));
+    assert.equal(push.checkoutRequestId, g.checkoutRequestId);
+    const r = rawQuery(mock, client, push.checkoutRequestId);
+    assert.deepEqual({ status: r.status, body: normalise(r.body) }, { status: g.status, body: g.body }, g.style);
+    assert.equal(client.stkQuery(push.checkoutRequestId).pending, g.clientPending, g.style);
+  }
+
+  const clock = new TestClock();
+  const mock = new MockDaraja({ config: DEFAULT_MOCK_CONFIG, clock, rng: makeRng(1) });
+  const config = darajaConfig({ consumerKey: 'mock-consumer-key', consumerSecret: 'mock-consumer-secret', shortCode: '174379', passKey: 'mock-passkey-not-a-real-secret', baseUrl: 'http://127.0.0.1:4150' });
+  const sleeps = [];
+  const client = new DarajaClient(config, (r) => mock.handle(r), clock, { retry: retryPolicy({ jitterRatio: 0 }), sleep: (ms) => sleeps.push(ms) });
+  const push = client.stkPush(stkPushRequest({ amount: 1, phoneNumber: '0700000001', callbackUrl: 'http://127.0.0.1:4151/cb', accountReference: 'ORD-1', transactionDesc: 'Order' }));
+  mock.armRateLimit(2);
+  const calls = [1, 2, 3].map(() => {
+    const r = rawQuery(mock, client, push.checkoutRequestId);
+    return { status: r.status, body: normalise(r.body) };
+  });
+  mock.armRateLimit(2);
+  const ride = client.stkQuery(push.checkoutRequestId);
+  assert.deepEqual({ calls, rideOut: { pending: ride.pending, sleeps } }, golden.mockRateLimit);
+});
+
+function rawQuery(mock, client, checkoutRequestId) {
+  const timestamp = '20260115123045';
+  return mock.handle({
+    method: 'POST',
+    url: 'http://127.0.0.1:4150/mpesa/stkpushquery/v1/query',
+    headers: [['Authorization', 'Bearer ' + client.tokens.token()], ['Content-Type', 'application/json']],
+    body: JSON.stringify({ BusinessShortCode: 174379, Password: StkPassword.generate('174379', DEFAULT_MOCK_CONFIG.passKey, timestamp), Timestamp: timestamp, CheckoutRequestID: checkoutRequestId }),
+  });
+}
 
 test('the mock rejects bad fields exactly like the PHP mock', () => {
   for (const g of golden.mockBadFields) {

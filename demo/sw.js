@@ -1,6 +1,6 @@
 // Offline support: remember every file of the page after the first visit.
 // Network first, so a new deploy is picked up when online; the cache answers when offline.
-const CACHE = 'daraja-playground-v1';
+const CACHE = 'daraja-playground-v2';
 const FILES = [
   './', 'index.html', 'favicon.svg', 'css/style.css',
   'js/app.js', 'js/engine.js', 'js/daraja.js', 'js/mock.js', 'js/shop.js', 'js/sha256.js', 'js/snippets.js',

@@ -5,22 +5,23 @@
 import {
   DarajaError, DarajaClient, CallbackProcessor, InMemoryIdempotencyStore, PhpFloat, Money, Msisdn,
   darajaConfig, stkPushRequest, TransactionType, StkPassword, base64Decode, decodeObject, eatTimestamp, eatIso,
-  jsonEncode, isHttpUrl,
+  jsonEncode, isHttpUrl, retryPolicy,
 } from './daraja.js';
 import { MockDaraja, DEFAULT_MOCK_CONFIG, makeRng, stkCallbackBody } from './mock.js';
 import { Shop, STATUS_LABELS } from './shop.js';
 
 export const SCENARIOS = [
   { id: 'accept', group: 'The customer answers', label: 'Accepts and enters the PIN', blurb: 'Result code 0. The callback carries the amount, a receipt and the date.' },
-  { id: 'cancel', group: 'The customer answers', label: 'Cancels the prompt', blurb: 'Result code 1032. No receipt, nothing to credit.' },
+  { id: 'cancel', group: 'The customer answers', label: 'Cancels the prompt', blurb: 'Result code 1032, "Request Cancelled by user." No receipt, nothing to credit.' },
   { id: 'insufficient', group: 'The customer answers', label: 'Has insufficient funds', blurb: 'Result code 1.' },
   { id: 'wrong_pin', group: 'The customer answers', label: 'Enters the wrong PIN', blurb: 'Result code 2001, as the mock sends it.' },
-  { id: 'timeout', group: 'The customer answers', label: 'Does not answer', blurb: 'The mock waits 60 seconds, then sends result code 1037.' },
+  { id: 'timeout', group: 'The customer answers', label: 'Does not answer', blurb: 'The mock waits 26 seconds, then sends result code 1037, "No response from user."' },
   { id: 'duplicate', group: 'The callback misbehaves', label: 'Delivered twice', blurb: 'The same success callback arrives again. The second one must not credit the order.' },
   { id: 'out_of_order', group: 'The callback misbehaves', label: 'Arrives before your app has saved the request id', blurb: 'The callback overtakes your own bookkeeping. The demo reorders it; the mock cannot.', injected: true },
   { id: 'stale_cancel', group: 'The callback misbehaves', label: 'A cancel arrives after the success', blurb: 'A contradictory callback for the same request. The demo adds it; the mock cannot.', injected: true },
   { id: 'tampered', group: 'The callback misbehaves', label: 'Reports a different amount', blurb: 'A success callback whose amount does not match the order. The demo edits it; the mock cannot.', injected: true },
   { id: 'lost', group: 'The callback misbehaves', label: 'Never arrives', blurb: 'The mock withholds it. Your app asks Daraja with an STK query instead.' },
+  { id: 'rate_limited', group: 'Daraja pushes back', label: 'Rate limits the status check (HTTP 429)', blurb: 'The first two STK queries are refused. The client waits, doubling the pause, and asks again.' },
 ];
 
 export const SEED_INPUT = Object.freeze({
@@ -113,7 +114,12 @@ export function createWorld({ now = () => Date.now(), seed = 20260115, mockConfi
     sink.events?.push({ kind: 'http', at: clock.nowSeconds() - sink.startSeconds, request, response });
     return response;
   };
-  const client = new DarajaClient(config, transport, clock);
+  // HTTP 429 back-off. The PHP default adds random jitter; the demo leaves it out so the waits are exact.
+  const sleep = (ms) => {
+    sink.events?.push({ kind: 'time', at: clock.nowSeconds() - sink.startSeconds, title: 'The client backs off', seconds: ms / 1000, text: `Daraja answered HTTP 429, so the client pauses ${ms / 1000} seconds and asks again. This is a read, so it is safe to repeat. A payment request would not be repeated for you.` });
+    clock.advance(ms / 1000);
+  };
+  const client = new DarajaClient(config, transport, clock, { retry: retryPolicy({ jitterRatio: 0 }), sleep });
   return { clock, mock, store, processor, shop, client, config, sink, seq: 0, runs: [] };
 }
 
@@ -219,7 +225,7 @@ export function runScenario(world, rawInput, scenarioId) {
         break;
       }
       case 'timeout': {
-        emit({ kind: 'time', title: 'Nobody answers', seconds: mock.config.stkTimeoutSeconds, text: `The customer ignores the prompt. After ${mock.config.stkTimeoutSeconds} seconds (the mock's default --stk-timeout) it expires.` });
+        emit({ kind: 'time', title: 'Nobody answers', seconds: mock.config.stkTimeoutSeconds, text: `The customer ignores the prompt. After ${mock.config.stkTimeoutSeconds} seconds (the mock's default --stk-timeout, the delay seen in the real sandbox) it expires.` });
         clock.advance(mock.config.stkTimeoutSeconds);
         mock.expirePending();
         emit({ kind: 'phone', title: 'The mock times the prompt out', text: `Result code ${txn.resultCode}: ${txn.resultDesc.replace(/\.$/, '')}. It queues the callback.` });
@@ -250,7 +256,7 @@ export function runScenario(world, rawInput, scenarioId) {
       case 'stale_cancel': {
         answer(world, run, 'accept', emit);
         deliver(mock.deliveries.at(-1));
-        const stale = { ...txn, resultCode: 1032, resultDesc: 'Request cancelled by user', receipt: '' };
+        const stale = { ...txn, resultCode: 1032, resultDesc: 'Request Cancelled by user.', receipt: '' };
         emit({ kind: 'note', title: 'Demo injection', text: 'The demo now sends a "cancelled" callback for the same CheckoutRequestID. Daraja would not do this; it shows how the idempotency key is chosen.' });
         const delivery = mock.enqueueStkCallback(txn, jsonEncode(stkCallbackBody(stale, clock.now())));
         deliver(delivery);
@@ -266,9 +272,18 @@ export function runScenario(world, rawInput, scenarioId) {
         deliver(delivery);
         break;
       }
+      case 'rate_limited': {
+        mock.armRateLimit(2);
+        emit({ kind: 'note', title: 'Demo setup', text: 'The demo tells the mock to refuse the next two calls with HTTP 429 and the fault body the real sandbox sent under load. The PHP mock does the same on POST /console/api/faults.' });
+        const first = queryOnce(world, run, push.checkoutRequestId);
+        emit({ kind: 'app', title: 'The status check got through on the third try', text: first.pending ? 'After two refusals and two pauses, Daraja answered that the payment is still processing. Your app did not see an error and did not send a second payment.' : '' });
+        answer(world, run, 'accept', emit);
+        deliver(mock.deliveries.at(-1));
+        break;
+      }
       case 'lost': {
         const first = queryOnce(world, run, push.checkoutRequestId);
-        emit({ kind: 'app', title: 'Your app keeps waiting', text: first.pending ? 'Daraja says the transaction is still being processed. The library returns pending: true instead of throwing, and the order stays pending.' : '' });
+        emit({ kind: 'app', title: 'Your app keeps waiting', text: first.pending ? 'Daraja answers HTTP 500 with code 500.001.1001 and an empty message, which is what the real sandbox did while a payment was still processing. The library returns pending: true instead of throwing. That means no answer yet: the order is neither paid nor failed.' : '' });
         answer(world, run, 'accept', emit, { sendCallback: false });
         emit({ kind: 'time', title: 'No callback arrives', seconds: 30, text: 'The mock withheld it (the console\'s "Lose the callback" tick box). Your app waits, then reconciles.' });
         clock.advance(30);
@@ -325,7 +340,8 @@ function queryOnce(world, run, checkoutRequestId) {
   const before = run.events.length;
   const result = world.client.stkQuery(checkoutRequestId);
   decorateHttp(run.events, world.config, world.clock);
-  for (const e of run.events.slice(before)) if (e.kind === 'http' && e.label === 'STK query') e.result = result;
+  const queries = run.events.slice(before).filter((e) => e.kind === 'http' && e.label === 'STK query');
+  if (queries.length > 0) queries.at(-1).result = result;
   return result;
 }
 

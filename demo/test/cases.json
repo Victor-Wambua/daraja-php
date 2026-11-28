@@ -84,6 +84,12 @@
     { "name": "phone as string", "fixture": "stk_callback_success", "replace": [["\"Value\": 254700000001", "\"Value\": \"0700000001\""]] },
     { "name": "phone unparseable", "fixture": "stk_callback_success", "replace": [["\"Value\": 254700000001", "\"Value\": 12345"]] },
     { "name": "no phone item", "fixture": "stk_callback_success", "replace": [["{\"Name\": \"PhoneNumber\", \"Value\": 254700000001}", "{\"Name\": \"Other\", \"Value\": 1}"]] },
+    { "name": "observed success: Balance item without a Value", "fixture": "observed-2026-11-28/stk_callback_success" },
+    { "name": "observed success: masked phone", "fixture": "observed-2026-11-28/stk_callback_success", "replace": [["\"Value\": 254700000001", "\"Value\": \"2547****0001\""]] },
+    { "name": "observed success: Balance with a null Value", "fixture": "observed-2026-11-28/stk_callback_success", "replace": [["{\"Name\": \"Balance\"}", "{\"Name\": \"Balance\", \"Value\": null}"]] },
+    { "name": "observed success: Balance as text", "fixture": "observed-2026-11-28/stk_callback_success", "replace": [["{\"Name\": \"Balance\"}", "{\"Name\": \"Balance\", \"Value\": \"49197.00\"}"]] },
+    { "name": "observed cancelled 1032", "fixture": "observed-2026-11-28/stk_callback_cancelled_1032" },
+    { "name": "observed no response 1037", "fixture": "observed-2026-11-28/stk_callback_no_response_1037" },
     { "name": "empty body", "raw": "" },
     { "name": "not json", "raw": "not json" },
     { "name": "json list", "raw": "[1,2,3]" },
@@ -155,6 +161,17 @@
       "steps": [ { "fixture": "stk_callback_success" }, { "fixture": "stk_callback_cancelled" } ]
     },
     {
+      "name": "observed success delivered twice credits once",
+      "steps": [
+        { "fixture": "observed-2026-11-28/stk_callback_success", "expected": { "kes": 1, "phone": "0700000001" } },
+        { "fixture": "observed-2026-11-28/stk_callback_success", "expected": { "kes": 1, "phone": "0700000001" } }
+      ]
+    },
+    {
+      "name": "observed no-response callback after a success is a duplicate",
+      "steps": [ { "fixture": "observed-2026-11-28/stk_callback_success" }, { "fixture": "observed-2026-11-28/stk_callback_no_response_1037" } ]
+    },
+    {
       "name": "success after a cancel is a duplicate too",
       "steps": [ { "fixture": "stk_callback_cancelled" }, { "fixture": "stk_callback_success" } ]
     }
@@ -167,6 +184,33 @@
   ],
 
   "wireActions": ["accept", "cancel", "insufficient", "wrong_pin", "timeout", "lost"],
+
+  "queries": [
+    { "name": "pending: empty errorMessage", "responses": [{ "status": 500, "fixture": "observed-2026-11-28/stk_query_pending_empty" }] },
+    { "name": "pending: The transaction does not Exist", "responses": [{ "status": 500, "fixture": "observed-2026-11-28/stk_query_pending_not_exist" }] },
+    { "name": "pending: older wording", "responses": [{ "status": 500, "fixture": "stk_query_pending_error" }] },
+    { "name": "pending: upper case with a full stop", "responses": [{ "status": 500, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"THE TRANSACTION DOES NOT EXIST.\"}" }] },
+    { "name": "pending: padded with spaces", "responses": [{ "status": 500, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"  the transaction does not exist  \"}" }] },
+    { "name": "same code, merchant does not exist", "responses": [{ "status": 500, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The merchant does not exist\"}" }] },
+    { "name": "same code, unable to lock subscriber", "responses": [{ "status": 500, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"Unable to lock subscriber, a transaction is already in process for the current subscriber\"}" }] },
+    { "name": "same code on HTTP 400", "responses": [{ "status": 400, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}" }] },
+    { "name": "another code on HTTP 500 with an empty message", "responses": [{ "status": 500, "raw": "{\"requestId\":\"x\",\"errorCode\":\"500.001.1002\",\"errorMessage\":\"\"}" }] },
+    { "name": "success with string codes", "responses": [{ "status": 200, "fixture": "observed-2026-11-28/stk_query_success" }] },
+    { "name": "success, documentation fixture", "responses": [{ "status": 200, "fixture": "stk_query_success" }] },
+    { "name": "cancelled", "responses": [{ "status": 200, "fixture": "stk_query_cancelled" }] },
+    { "name": "invalid request", "responses": [{ "status": 400, "fixture": "error_invalid_phone" }] },
+    { "name": "429 twice then success", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 200, "fixture": "observed-2026-11-28/stk_query_success" }] },
+    { "name": "429 then pending", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 500, "fixture": "observed-2026-11-28/stk_query_pending_empty" }] },
+    { "name": "429 four times gives up", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }, { "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }] },
+    { "name": "429 with Retry-After 9 then 3600 then success", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429", "headers": [["Retry-After", "9"]] }, { "status": 429, "fixture": "observed-2026-11-28/rate_limit_429", "headers": [["Retry-After", "3600"]] }, { "status": 200, "fixture": "observed-2026-11-28/stk_query_success" }] },
+    { "name": "429 with a date Retry-After is ignored", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429", "headers": [["Retry-After", "Wed, 21 Oct 2026 07:28:00 GMT"]] }, { "status": 200, "fixture": "observed-2026-11-28/stk_query_success" }] },
+    { "name": "429 with a plain body", "responses": [{ "status": 429, "raw": "slow down" }, { "status": 429, "raw": "slow down" }, { "status": 429, "raw": "slow down" }, { "status": 429, "raw": "slow down" }] },
+    { "name": "429 with Daraja style error JSON then success", "responses": [{ "status": 429, "raw": "{\"requestId\":\"x\",\"errorCode\":\"429.001.01\",\"errorMessage\":\"Too many requests\"}" }, { "status": 200, "fixture": "observed-2026-11-28/stk_query_success" }] },
+    { "name": "push: 429 is not retried", "kind": "push", "responses": [{ "status": 429, "fixture": "observed-2026-11-28/rate_limit_429" }] },
+    { "name": "push: accepted, observed shape", "kind": "push", "responses": [{ "status": 200, "fixture": "observed-2026-11-28/stk_push_accepted" }] }
+  ],
+
+  "mockPendingStyles": ["empty", "not_exist", "processing"],
 
   "mockBadFields": [
     ["Amount", 0], ["Amount", "lots"], ["Amount", "12"], ["Amount", 12.5], ["PhoneNumber", 712345], ["PhoneNumber", "0700000001"], ["PhoneNumber", 254700000001],

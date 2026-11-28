@@ -7,7 +7,7 @@
 
 import {
   DarajaError, jsonEncode, decodeObject, Payload, Msisdn, StkPassword, TokenIssuer, PhpFloat,
-  base64Decode, eatTimestamp, isHttpUrl, PENDING_ERROR_CODE,
+  base64Decode, eatTimestamp, eatDmyHis, isHttpUrl, PENDING_ERROR_CODE,
 } from './daraja.js';
 
 export const DEFAULT_MOCK_CONFIG = Object.freeze({
@@ -16,10 +16,11 @@ export const DEFAULT_MOCK_CONFIG = Object.freeze({
   shortCode: '174379',
   passKey: 'mock-passkey-not-a-real-secret',
   tokenTtlSeconds: 3599,
-  stkTimeoutSeconds: 60,
+  stkTimeoutSeconds: 26,
   retryDelays: [1.0, 3.0, 10.0, 30.0],
   signingKey: 'mock-signing-key',
   baseUrl: 'http://127.0.0.1:4150',
+  queryPendingStyle: 'empty',
 });
 
 /** Seeded generator (mulberry32), so a demo run and its tests are reproducible. IDs are invented. */
@@ -41,14 +42,15 @@ export function makeIds(rng) {
   return {
     receipt: () => Array.from({ length: 10 }, () => ALPHABET[int(0, ALPHABET.length - 1)]).join(''),
     merchantRequestId: () => `${int(10000, 99999)}-${int(10000000, 99999999)}-${int(1, 9)}`,
-    checkoutRequestId: (date) => `ws_CO_${eatTimestamp(date)}${int(100000000, 999999999)}`,
+    checkoutRequestId: (date, msisdn) => `ws_CO_${eatDmyHis(date)}${msisdn}`,
   };
 }
 
 const OUTCOMES = {
   accept: ['success', 0, 'The service request is processed successfully.'],
-  cancel: ['cancelled', 1032, 'Request cancelled by user'],
-  timeout: ['timeout', 1037, 'DS timeout user cannot be reached'],
+  // The 0, 1032 and 1037 descriptions are the strings seen through the gateway on 2026-11-28.
+  cancel: ['cancelled', 1032, 'Request Cancelled by user.'],
+  timeout: ['timeout', 1037, 'No response from user.'],
   insufficient: ['insufficient_funds', 1, 'The balance is insufficient for the transaction'],
   wrong_pin: ['wrong_pin', 2001, 'The initiator information is invalid.'],
 };
@@ -77,6 +79,8 @@ export function stkCallbackBody(txn, date) {
       Item: [
         { Name: 'Amount', Value: new PhpFloat(txn.amountCents / 100) },
         { Name: 'MpesaReceiptNumber', Value: txn.receipt },
+        // Seen in the sandbox on 2026-11-28: a Balance item with a Name and no Value key at all.
+        { Name: 'Balance' },
         { Name: 'TransactionDate', Value: Number(eatTimestamp(date)) },
         { Name: 'PhoneNumber', Value: Number(txn.msisdn) },
       ],
@@ -94,6 +98,20 @@ export class MockDaraja {
     this.transactions = [];
     this.deliveries = [];
     this.nextId = 1;
+    this.rateLimitArmed = 0;
+  }
+
+  /** Store::armRateLimit: the next `count` calls to /mpesa/ answer HTTP 429. */
+  armRateLimit(count) {
+    this.rateLimitArmed = Math.max(0, count);
+  }
+
+  /** MockApp::newCheckoutId: the id is built from the second and the phone, so move the second on until it is free. */
+  #newCheckoutId(now, msisdn) {
+    for (let i = 0; ; i++) {
+      const id = this.ids.checkoutRequestId(new Date(now.getTime() + i * 1000), msisdn);
+      if (this.byCheckoutId(id) === null) return id;
+    }
   }
 
   maxAttempts() {
@@ -112,8 +130,8 @@ export class MockDaraja {
     return this.#error(404, '404.001.01', 'Resource not found');
   }
 
-  #error(status, code, message) {
-    return json(status, { requestId: this.ids.merchantRequestId(), errorCode: code, errorMessage: message });
+  #error(status, code, message, requestId = null) {
+    return json(status, { requestId: requestId ?? this.ids.merchantRequestId(), errorCode: code, errorMessage: message });
   }
 
   #oauth(url, authorization) {
@@ -131,6 +149,16 @@ export class MockDaraja {
   }
 
   #mpesa(path, authorization, rawBody) {
+    if (this.rateLimitArmed > 0) {
+      this.rateLimitArmed -= 1;
+      // The body seen through the gateway on 2026-11-28 when the sandbox was under load.
+      return json(429, {
+        fault: {
+          faultstring: 'Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}',
+          detail: { errorcode: 'policies.ratelimit.SpikeArrestViolation' },
+        },
+      });
+    }
     if (!authorization.startsWith('Bearer ') || !TokenIssuer.isValid(this.config.signingKey, authorization.slice(7), Math.floor(this.clock.nowSeconds()))) {
       return this.#error(401, '404.001.03', 'Invalid Access Token');
     }
@@ -183,7 +211,7 @@ export class MockDaraja {
 
     const now = this.clock.now();
     const merchantRequestId = this.ids.merchantRequestId();
-    const checkoutRequestId = this.ids.checkoutRequestId(now);
+    const checkoutRequestId = this.#newCheckoutId(now, phone);
     this.transactions.push({
       id: this.nextId++,
       status: 'pending',
@@ -217,7 +245,12 @@ export class MockDaraja {
     this.#checkShortCodeAndPassword(b);
     const txn = this.byCheckoutId(b.string('CheckoutRequestID'));
     if (txn === null) throw new BadField('CheckoutRequestID');
-    if (txn.status === 'pending') return this.#error(500, PENDING_ERROR_CODE, 'The transaction is being processed');
+    if (txn.status === 'pending') {
+      // Seen in the sandbox on 2026-11-28: HTTP 500, this code, and an empty errorMessage or "The transaction does not Exist",
+      // with the CheckoutRequestID as requestId. Which one is a config choice.
+      const message = { not_exist: 'The transaction does not Exist', processing: 'The transaction is being processed' }[this.config.queryPendingStyle] ?? '';
+      return this.#error(500, PENDING_ERROR_CODE, message, txn.checkoutRequestId);
+    }
     return json(200, {
       ResponseCode: '0',
       ResponseDescription: 'The service request has been accepted successfully',

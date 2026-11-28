@@ -78,6 +78,22 @@ try {
     assert.match(await page.locator('#result .facts').innerText(), /An STK query/);
   });
 
+  await step('a rate limited status check backs off 2 s then 4 s and is not an error', async () => {
+    await page.click('[data-try=rate_limited]');
+    const trace = await page.locator('#trace').innerText();
+    assert.equal((trace.match(/HTTP 429/g) ?? []).length >= 2, true);
+    assert.match(trace, /pauses 2 seconds/);
+    assert.match(trace, /pauses 4 seconds/);
+    assert.match(trace, /Result: pending, no final answer yet\. Not paid and not failed\./);
+    assert.match(await page.locator('#result .status').innerText(), /Paid/);
+  });
+
+  await step('the page says it has never been run against the sandbox', async () => {
+    const how = await page.locator('#how').innerText();
+    assert.match(how, /never been run against Safaricom's sandbox or live API/);
+    assert.match(how, /bin\/sandbox-smoke/);
+  });
+
   await step('an invalid phone shows the library message next to the field and clears when fixed', async () => {
     await page.fill('#phone', '12345');
     await page.click('button.primary');

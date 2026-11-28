@@ -16,7 +16,12 @@ use Daraja\Cache\ArrayCache;
 use Daraja\Callback\CallbackParser;
 use Daraja\Callback\StkCallback;
 use Daraja\Daraja;
+use Daraja\Exception\ApiException;
 use Daraja\Exception\DarajaException;
+use Daraja\Exception\RateLimitException;
+use Daraja\Http\Psr7\Response;
+use Daraja\Http\Psr7\Stream;
+use Daraja\Http\RetryPolicy;
 use Daraja\Mock\MockConfig;
 use Daraja\Safety\CallbackProcessor;
 use Daraja\Safety\ExpectedPayment;
@@ -64,14 +69,27 @@ function failure(\Throwable $e): array
     return ['ok' => false, 'type' => shortName($e), 'message' => $e->getMessage()];
 }
 
-/** Replace the random parts of ids so PHP and JS runs can be compared byte for byte otherwise. */
+/** Replace the random parts of ids so PHP and JS runs can be compared byte for byte otherwise. CheckoutRequestIDs are not random: they are the second plus the phone number. */
 function normalise(string $s): string
 {
     $s = preg_replace('/\b\d{5}-\d{8}-\d\b/', '<id>', $s) ?? $s;
-    $s = preg_replace('/ws_CO_(\d{14})\d{9}/', 'ws_CO_$1<n>', $s) ?? $s;
     $s = preg_replace('/"MpesaReceiptNumber","Value":"[A-HJ-NP-Z0-9]{10}"/', '"MpesaReceiptNumber","Value":"<receipt>"', $s) ?? $s;
 
     return $s;
+}
+
+/** @return array<string, mixed> */
+function failureDetail(\Throwable $e): array
+{
+    $row = failure($e);
+    if ($e instanceof ApiException) {
+        $row += ['httpStatus' => $e->httpStatus, 'errorCode' => $e->errorCode, 'errorMessage' => $e->errorMessage];
+    }
+    if ($e instanceof RateLimitException) {
+        $row['retryAfterSeconds'] = $e->retryAfterSeconds;
+    }
+
+    return $row;
 }
 
 /** @return array{method: string, url: string, headers: list<array{string, string}>, body: string} */
@@ -159,6 +177,8 @@ $golden = [
     'callbacks' => [],
     'processor' => [],
     'wire' => [],
+    'queries' => [],
+    'mockPending' => [],
     'mockBadFields' => [],
 ];
 
@@ -319,6 +339,76 @@ foreach ($cases['wire'] as $c) {
         ];
     }
 }
+
+const CHECKOUT = 'ws_CO_28112026101530254700000001';
+
+foreach ($cases['queries'] as $c) {
+    $responses = [];
+    foreach ($c['responses'] as $r) {
+        $body = isset($r['raw']) ? $r['raw'] : trim((string) file_get_contents($root . '/tests/Fixtures/' . $r['fixture'] . '.json'));
+        $headers = ['Content-Type' => 'application/json'];
+        foreach ($r['headers'] ?? [] as [$name, $value]) {
+            $headers[$name] = $value;
+        }
+        $responses[] = new Response($r['status'], $headers, new Stream($body));
+    }
+    $sleeps = [];
+    $h = Harness::recordingSleeps($sleeps, new RetryPolicy(jitterRatio: 0.0), ...$responses);
+    $row = ['name' => $c['name'], 'kind' => $c['kind'] ?? 'query'];
+    try {
+        if ($row['kind'] === 'push') {
+            $p = $h->daraja->stk()->push(new StkPushRequest(1, '0700000001', 'https://shop.example/cb', 'ORD-1', 'Order'));
+            $row['outcome'] = ['ok' => true, 'checkoutRequestId' => $p->checkoutRequestId, 'responseCode' => $p->responseCode, 'responseDescription' => $p->responseDescription, 'customerMessage' => $p->customerMessage];
+        } else {
+            $q = $h->daraja->stk()->query(CHECKOUT);
+            $row['outcome'] = ['ok' => true, 'checkoutRequestId' => $q->checkoutRequestId, 'pending' => $q->pending, 'resultCode' => $q->resultCode, 'resultDesc' => $q->resultDesc, 'outcome' => $q->outcome()?->value, 'isSuccessful' => $q->isSuccessful()];
+        }
+    } catch (\Throwable $e) {
+        $row['outcome'] = failureDetail($e);
+    }
+    $row['sleeps'] = $sleeps;
+    $row['requests'] = count($h->http->requests);
+    $golden['queries'][] = $row;
+}
+
+$queryBody = static function (MockWorld $w, string $checkoutId): array {
+    $timestamp = '20260115123045';
+
+    return [
+        'BusinessShortCode' => 174379,
+        'Password' => StkPassword::generate('174379', $w->config->passKey, $timestamp),
+        'Timestamp' => $timestamp,
+        'CheckoutRequestID' => $checkoutId,
+    ];
+};
+$pushOn = static fn (MockWorld $w): string => $w->daraja->stk()->push(new StkPushRequest(1, '0700000001', 'http://127.0.0.1:4151/cb', 'ORD-1', 'Order'))->checkoutRequestId;
+
+foreach ($cases['mockPendingStyles'] as $style) {
+    $w = new MockWorld(new MockConfig(queryPendingStyle: $style));
+    $id = $pushOn($w);
+    $raw = $w->call('POST', '/mpesa/stkpushquery/v1/query', $queryBody($w, $id), $w->daraja->tokens->token());
+    $golden['mockPending'][] = ['style' => $style, 'checkoutRequestId' => $id, 'status' => $raw->status, 'body' => normalise($raw->body), 'clientPending' => $w->daraja->stk()->query($id)->pending];
+}
+
+// Two armed 429s: seen by a bare call, then ridden out by the client's back-off.
+$w = new MockWorld(new MockConfig());
+$id = $pushOn($w);
+$token = $w->daraja->tokens->token();
+$w->store->armRateLimit(2);
+$calls = [];
+for ($i = 0; $i < 3; ++$i) {
+    $raw = $w->call('POST', '/mpesa/stkpushquery/v1/query', $queryBody($w, $id), $token);
+    $calls[] = ['status' => $raw->status, 'body' => normalise($raw->body)];
+}
+$w = new MockWorld(new MockConfig());
+$id = $pushOn($w);
+$sleeps = [];
+$daraja = Daraja::create(MockWorld::darajaConfig($w->config), $w->http(), new ArrayCache($w->clock), null, $w->clock, new RetryPolicy(jitterRatio: 0.0), static function (int $ms) use (&$sleeps): void {
+    $sleeps[] = $ms;
+});
+$w->store->armRateLimit(2);
+$ride = $daraja->stk()->query($id);
+$golden['mockRateLimit'] = ['calls' => $calls, 'rideOut' => ['pending' => $ride->pending, 'sleeps' => $sleeps]];
 
 $validBody = static function (MockWorld $w): array {
     $timestamp = '20260115123045';

@@ -1297,6 +1297,138 @@
             }
         },
         {
+            "name": "observed success: Balance item without a Value",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "amountCents": 100,
+                "receipt": "UKS1AB2CD3",
+                "transactionDate": "2026-11-28T10:15:41+03:00",
+                "phone": "254700000001",
+                "metadata": {
+                    "Amount": 1,
+                    "MpesaReceiptNumber": "UKS1AB2CD3",
+                    "Balance": null,
+                    "TransactionDate": 20261128101541,
+                    "PhoneNumber": 254700000001
+                },
+                "isSuccessful": true,
+                "outcome": "success",
+                "resultName": "Success"
+            }
+        },
+        {
+            "name": "observed success: masked phone",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "amountCents": 100,
+                "receipt": "UKS1AB2CD3",
+                "transactionDate": "2026-11-28T10:15:41+03:00",
+                "phone": null,
+                "metadata": {
+                    "Amount": 1,
+                    "MpesaReceiptNumber": "UKS1AB2CD3",
+                    "Balance": null,
+                    "TransactionDate": 20261128101541,
+                    "PhoneNumber": "2547****0001"
+                },
+                "isSuccessful": true,
+                "outcome": "success",
+                "resultName": "Success"
+            }
+        },
+        {
+            "name": "observed success: Balance with a null Value",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "amountCents": 100,
+                "receipt": "UKS1AB2CD3",
+                "transactionDate": "2026-11-28T10:15:41+03:00",
+                "phone": "254700000001",
+                "metadata": {
+                    "Amount": 1,
+                    "MpesaReceiptNumber": "UKS1AB2CD3",
+                    "Balance": null,
+                    "TransactionDate": 20261128101541,
+                    "PhoneNumber": 254700000001
+                },
+                "isSuccessful": true,
+                "outcome": "success",
+                "resultName": "Success"
+            }
+        },
+        {
+            "name": "observed success: Balance as text",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "amountCents": 100,
+                "receipt": "UKS1AB2CD3",
+                "transactionDate": "2026-11-28T10:15:41+03:00",
+                "phone": "254700000001",
+                "metadata": {
+                    "Amount": 1,
+                    "MpesaReceiptNumber": "UKS1AB2CD3",
+                    "Balance": "49197.00",
+                    "TransactionDate": 20261128101541,
+                    "PhoneNumber": 254700000001
+                },
+                "isSuccessful": true,
+                "outcome": "success",
+                "resultName": "Success"
+            }
+        },
+        {
+            "name": "observed cancelled 1032",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 1032,
+                "resultDesc": "Request Cancelled by user.",
+                "amountCents": null,
+                "receipt": null,
+                "transactionDate": null,
+                "phone": null,
+                "metadata": {},
+                "isSuccessful": false,
+                "outcome": "cancelled",
+                "resultName": "CancelledByUser"
+            }
+        },
+        {
+            "name": "observed no response 1037",
+            "ok": true,
+            "parsed": {
+                "merchantRequestId": "12345-67890123-1",
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "resultCode": 1037,
+                "resultDesc": "No response from user.",
+                "amountCents": null,
+                "receipt": null,
+                "transactionDate": null,
+                "phone": null,
+                "metadata": {},
+                "isSuccessful": false,
+                "outcome": "timed_out",
+                "resultName": "UserUnreachable"
+            }
+        },
+        {
             "name": "empty body",
             "ok": false,
             "type": "InvalidCallbackPayloadException",
@@ -1661,6 +1793,44 @@
             ]
         },
         {
+            "name": "observed success delivered twice credits once",
+            "steps": [
+                {
+                    "outcome": "handled",
+                    "key": "stk:ws_CO_28112026101530254700000001",
+                    "ack": "{\"ResultCode\":0,\"ResultDesc\":\"Accepted\"}",
+                    "handlerCalls": 1,
+                    "inner": null
+                },
+                {
+                    "outcome": "duplicate",
+                    "key": "stk:ws_CO_28112026101530254700000001",
+                    "ack": "{\"ResultCode\":0,\"ResultDesc\":\"Accepted\"}",
+                    "handlerCalls": 1,
+                    "inner": null
+                }
+            ]
+        },
+        {
+            "name": "observed no-response callback after a success is a duplicate",
+            "steps": [
+                {
+                    "outcome": "handled",
+                    "key": "stk:ws_CO_28112026101530254700000001",
+                    "ack": "{\"ResultCode\":0,\"ResultDesc\":\"Accepted\"}",
+                    "handlerCalls": 1,
+                    "inner": null
+                },
+                {
+                    "outcome": "duplicate",
+                    "key": "stk:ws_CO_28112026101530254700000001",
+                    "ack": "{\"ResultCode\":0,\"ResultDesc\":\"Accepted\"}",
+                    "handlerCalls": 1,
+                    "inner": null
+                }
+            ]
+        },
+        {
             "name": "success after a cancel is a duplicate too",
             "steps": [
                 {
@@ -1736,7 +1906,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -1761,11 +1931,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -1790,11 +1960,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -1826,7 +1996,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":150.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254700000001}]}}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":150.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"Balance\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254700000001}]}}}}"
                 }
             ]
         },
@@ -1885,7 +2055,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -1910,11 +2080,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -1939,11 +2109,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request cancelled by user\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request Cancelled by user.\"}"
                     }
                 }
             ],
@@ -1975,7 +2145,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1032,\"ResultDesc\":\"Request cancelled by user\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1032,\"ResultDesc\":\"Request Cancelled by user.\"}}}"
                 }
             ]
         },
@@ -2034,7 +2204,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2059,11 +2229,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2088,11 +2258,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
                     }
                 }
             ],
@@ -2124,7 +2294,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
                 }
             ]
         },
@@ -2183,7 +2353,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2208,11 +2378,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2237,11 +2407,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
                     }
                 }
             ],
@@ -2273,7 +2443,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
                 }
             ]
         },
@@ -2332,7 +2502,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2357,11 +2527,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2386,11 +2556,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxNDU=\",\"Timestamp\":\"20260115123145\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTE=\",\"Timestamp\":\"20260115123111\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1037\",\"ResultDesc\":\"DS timeout user cannot be reached\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1037\",\"ResultDesc\":\"No response from user.\"}"
                     }
                 }
             ],
@@ -2422,7 +2592,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1037,\"ResultDesc\":\"DS timeout user cannot be reached\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1037,\"ResultDesc\":\"No response from user.\"}}}"
                 }
             ]
         },
@@ -2481,7 +2651,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2506,11 +2676,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2535,11 +2705,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -2606,7 +2776,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2631,11 +2801,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2660,11 +2830,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -2696,7 +2866,7 @@
                             "127.0.0.1:4151"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":320.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254110000001}]}}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":320.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"Balance\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254110000001}]}}}}"
                 }
             ]
         },
@@ -2755,7 +2925,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2780,11 +2950,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2809,11 +2979,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request cancelled by user\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request Cancelled by user.\"}"
                     }
                 }
             ],
@@ -2845,7 +3015,7 @@
                             "127.0.0.1:4151"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1032,\"ResultDesc\":\"Request cancelled by user\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":1032,\"ResultDesc\":\"Request Cancelled by user.\"}}}"
                 }
             ]
         },
@@ -2904,7 +3074,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -2929,11 +3099,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -2958,11 +3128,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
                     }
                 }
             ],
@@ -2994,7 +3164,7 @@
                             "127.0.0.1:4151"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
                 }
             ]
         },
@@ -3053,7 +3223,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3078,11 +3248,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3107,11 +3277,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
                     }
                 }
             ],
@@ -3143,7 +3313,7 @@
                             "127.0.0.1:4151"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
                 }
             ]
         },
@@ -3202,7 +3372,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3227,11 +3397,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3256,11 +3426,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxNDU=\",\"Timestamp\":\"20260115123145\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTE=\",\"Timestamp\":\"20260115123111\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1037\",\"ResultDesc\":\"DS timeout user cannot be reached\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"1037\",\"ResultDesc\":\"No response from user.\"}"
                     }
                 }
             ],
@@ -3292,7 +3462,7 @@
                             "127.0.0.1:4151"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1037,\"ResultDesc\":\"DS timeout user cannot be reached\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":1037,\"ResultDesc\":\"No response from user.\"}}}"
                 }
             ]
         },
@@ -3351,7 +3521,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3376,11 +3546,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254110000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3405,11 +3575,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254110000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -3476,7 +3646,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3501,11 +3671,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3530,11 +3700,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -3566,7 +3736,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":1.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254700000001}]}}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":0,\"ResultDesc\":\"The service request is processed successfully.\",\"CallbackMetadata\":{\"Item\":[{\"Name\":\"Amount\",\"Value\":1.0},{\"Name\":\"MpesaReceiptNumber\",\"Value\":\"<receipt>\"},{\"Name\":\"Balance\"},{\"Name\":\"TransactionDate\",\"Value\":20260115123045},{\"Name\":\"PhoneNumber\",\"Value\":254700000001}]}}}}"
                 }
             ]
         },
@@ -3625,7 +3795,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3650,11 +3820,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3679,11 +3849,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request cancelled by user\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1032\",\"ResultDesc\":\"Request Cancelled by user.\"}"
                     }
                 }
             ],
@@ -3715,7 +3885,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1032,\"ResultDesc\":\"Request cancelled by user\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1032,\"ResultDesc\":\"Request Cancelled by user.\"}}}"
                 }
             ]
         },
@@ -3774,7 +3944,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3799,11 +3969,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3828,11 +3998,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1\",\"ResultDesc\":\"The balance is insufficient for the transaction\"}"
                     }
                 }
             ],
@@ -3864,7 +4034,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1,\"ResultDesc\":\"The balance is insufficient for the transaction\"}}}"
                 }
             ]
         },
@@ -3923,7 +4093,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -3948,11 +4118,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -3977,11 +4147,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"2001\",\"ResultDesc\":\"The initiator information is invalid.\"}"
                     }
                 }
             ],
@@ -4013,7 +4183,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":2001,\"ResultDesc\":\"The initiator information is invalid.\"}}}"
                 }
             ]
         },
@@ -4072,7 +4242,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -4097,11 +4267,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -4126,11 +4296,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxNDU=\",\"Timestamp\":\"20260115123145\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTE=\",\"Timestamp\":\"20260115123111\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"1037\",\"ResultDesc\":\"DS timeout user cannot be reached\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"1037\",\"ResultDesc\":\"No response from user.\"}"
                     }
                 }
             ],
@@ -4162,7 +4332,7 @@
                             "shop.example"
                         ]
                     ],
-                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":1037,\"ResultDesc\":\"DS timeout user cannot be reached\"}}}"
+                    "body": "{\"Body\":{\"stkCallback\":{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":1037,\"ResultDesc\":\"No response from user.\"}}}"
                 }
             ]
         },
@@ -4221,7 +4391,7 @@
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+                        "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
                     }
                 },
                 {
@@ -4246,11 +4416,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMwNDU=\",\"Timestamp\":\"20260115123045\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 500,
-                        "body": "{\"requestId\":\"<id>\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}"
+                        "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
                     }
                 },
                 {
@@ -4275,11 +4445,11 @@
                                 "127.0.0.1:4150"
                             ]
                         ],
-                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\"}"
+                        "body": "{\"BusinessShortCode\":174379,\"Password\":\"MTc0Mzc5bW9jay1wYXNza2V5LW5vdC1hLXJlYWwtc2VjcmV0MjAyNjAxMTUxMjMxMTU=\",\"Timestamp\":\"20260115123115\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\"}"
                     },
                     "response": {
                         "status": 200,
-                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
+                        "body": "{\"ResponseCode\":\"0\",\"ResponseDescription\":\"The service request has been accepted successfully\",\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResultCode\":\"0\",\"ResultDesc\":\"The service request is processed successfully.\"}"
                     }
                 }
             ],
@@ -4290,6 +4460,374 @@
                 "outcome": "success"
             },
             "callbacks": []
+        }
+    ],
+    "queries": [
+        {
+            "name": "pending: empty errorMessage",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "pending: The transaction does not Exist",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "pending: older wording",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "pending: upper case with a full stop",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "pending: padded with spaces",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "same code, merchant does not exist",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "ApiException",
+                "message": "[500.001.1001] The merchant does not exist",
+                "httpStatus": 500,
+                "errorCode": "500.001.1001",
+                "errorMessage": "The merchant does not exist"
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "same code, unable to lock subscriber",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "ApiException",
+                "message": "[500.001.1001] Unable to lock subscriber, a transaction is already in process for the current subscriber",
+                "httpStatus": 500,
+                "errorCode": "500.001.1001",
+                "errorMessage": "Unable to lock subscriber, a transaction is already in process for the current subscriber"
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "same code on HTTP 400",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "ApiException",
+                "message": "[500.001.1001] Daraja returned HTTP 400",
+                "httpStatus": 400,
+                "errorCode": "500.001.1001",
+                "errorMessage": ""
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "another code on HTTP 500 with an empty message",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "ApiException",
+                "message": "[500.001.1002] Daraja returned HTTP 500",
+                "httpStatus": 500,
+                "errorCode": "500.001.1002",
+                "errorMessage": ""
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "success with string codes",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "success, documentation fixture",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_191220191020363925",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "cancelled",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_191220191020363925",
+                "pending": false,
+                "resultCode": 1032,
+                "resultDesc": "Request cancelled by user",
+                "outcome": "cancelled",
+                "isSuccessful": false
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "invalid request",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "ApiException",
+                "message": "[400.002.02] Bad Request - Invalid PhoneNumber",
+                "httpStatus": 400,
+                "errorCode": "400.002.02",
+                "errorMessage": "Bad Request - Invalid PhoneNumber"
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "429 twice then success",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [
+                2000,
+                4000
+            ],
+            "requests": 4
+        },
+        {
+            "name": "429 then pending",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": true,
+                "resultCode": null,
+                "resultDesc": null,
+                "outcome": null,
+                "isSuccessful": false
+            },
+            "sleeps": [
+                2000
+            ],
+            "requests": 3
+        },
+        {
+            "name": "429 four times gives up",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "RateLimitException",
+                "message": "[policies.ratelimit.SpikeArrestViolation] Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}",
+                "httpStatus": 429,
+                "errorCode": "policies.ratelimit.SpikeArrestViolation",
+                "errorMessage": "Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}",
+                "retryAfterSeconds": null
+            },
+            "sleeps": [
+                2000,
+                4000,
+                8000
+            ],
+            "requests": 5
+        },
+        {
+            "name": "429 with Retry-After 9 then 3600 then success",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [
+                9000,
+                60000
+            ],
+            "requests": 4
+        },
+        {
+            "name": "429 with a date Retry-After is ignored",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [
+                2000
+            ],
+            "requests": 3
+        },
+        {
+            "name": "429 with a plain body",
+            "kind": "query",
+            "outcome": {
+                "ok": false,
+                "type": "RateLimitException",
+                "message": "Daraja returned HTTP 429",
+                "httpStatus": 429,
+                "errorCode": "",
+                "errorMessage": "",
+                "retryAfterSeconds": null
+            },
+            "sleeps": [
+                2000,
+                4000,
+                8000
+            ],
+            "requests": 5
+        },
+        {
+            "name": "429 with Daraja style error JSON then success",
+            "kind": "query",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "pending": false,
+                "resultCode": 0,
+                "resultDesc": "The service request is processed successfully.",
+                "outcome": "success",
+                "isSuccessful": true
+            },
+            "sleeps": [
+                2000
+            ],
+            "requests": 3
+        },
+        {
+            "name": "push: 429 is not retried",
+            "kind": "push",
+            "outcome": {
+                "ok": false,
+                "type": "RateLimitException",
+                "message": "[policies.ratelimit.SpikeArrestViolation] Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}",
+                "httpStatus": 429,
+                "errorCode": "policies.ratelimit.SpikeArrestViolation",
+                "errorMessage": "Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}",
+                "retryAfterSeconds": null
+            },
+            "sleeps": [],
+            "requests": 2
+        },
+        {
+            "name": "push: accepted, observed shape",
+            "kind": "push",
+            "outcome": {
+                "ok": true,
+                "checkoutRequestId": "ws_CO_28112026101530254700000001",
+                "responseCode": "0",
+                "responseDescription": "Success. Request accepted for processing",
+                "customerMessage": ""
+            },
+            "sleeps": [],
+            "requests": 2
+        }
+    ],
+    "mockPending": [
+        {
+            "style": "empty",
+            "checkoutRequestId": "ws_CO_15012026123045254700000001",
+            "status": 500,
+            "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}",
+            "clientPending": true
+        },
+        {
+            "style": "not_exist",
+            "checkoutRequestId": "ws_CO_15012026123045254700000001",
+            "status": 500,
+            "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction does not Exist\"}",
+            "clientPending": true
+        },
+        {
+            "style": "processing",
+            "checkoutRequestId": "ws_CO_15012026123045254700000001",
+            "status": 500,
+            "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"The transaction is being processed\"}",
+            "clientPending": true
         }
     ],
     "mockBadFields": [
@@ -4309,7 +4847,7 @@
             "field": "Amount",
             "value": "12",
             "status": 200,
-            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
         },
         {
             "field": "Amount",
@@ -4333,7 +4871,7 @@
             "field": "PhoneNumber",
             "value": 254700000001,
             "status": 200,
-            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
         },
         {
             "field": "PartyA",
@@ -4351,7 +4889,7 @@
             "field": "PartyB",
             "value": 1234567,
             "status": 200,
-            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
         },
         {
             "field": "TransactionType",
@@ -4363,7 +4901,7 @@
             "field": "TransactionType",
             "value": "CustomerBuyGoodsOnline",
             "status": 200,
-            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
         },
         {
             "field": "BusinessShortCode",
@@ -4399,7 +4937,7 @@
             "field": "CallBackURL",
             "value": "https://shop.example/cb",
             "status": 200,
-            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_20260115123045<n>\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
+            "body": "{\"MerchantRequestID\":\"<id>\",\"CheckoutRequestID\":\"ws_CO_15012026123045254700000001\",\"ResponseCode\":\"0\",\"ResponseDescription\":\"Success. Request accepted for processing\",\"CustomerMessage\":\"Success. Request accepted for processing\"}"
         },
         {
             "field": "AccountReference",
@@ -4414,6 +4952,29 @@
             "body": "{\"requestId\":\"<id>\",\"errorCode\":\"400.002.05\",\"errorMessage\":\"Invalid Request Payload\"}"
         }
     ],
+    "mockRateLimit": {
+        "calls": [
+            {
+                "status": 429,
+                "body": "{\"fault\":{\"faultstring\":\"Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}\",\"detail\":{\"errorcode\":\"policies.ratelimit.SpikeArrestViolation\"}}}"
+            },
+            {
+                "status": 429,
+                "body": "{\"fault\":{\"faultstring\":\"Spike arrest violation. Allowed rate : MessageRate{messagesPerPeriod=30, periodInMicroseconds=60000000, maxBurstMessageCount=3.0}\",\"detail\":{\"errorcode\":\"policies.ratelimit.SpikeArrestViolation\"}}}"
+            },
+            {
+                "status": 500,
+                "body": "{\"requestId\":\"ws_CO_15012026123045254700000001\",\"errorCode\":\"500.001.1001\",\"errorMessage\":\"\"}"
+            }
+        ],
+        "rideOut": {
+            "pending": true,
+            "sleeps": [
+                2000,
+                4000
+            ]
+        }
+    },
     "mockAuth": {
         "noToken": {
             "status": 401,

@@ -184,6 +184,12 @@ export function eatTimestamp(date) {
   return `${pad(d.getUTCFullYear(), 4)}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
 }
 
+/** dmYHis in East Africa Time, the form inside a CheckoutRequestID seen in the sandbox (Mock/Ids.php). */
+export function eatDmyHis(date) {
+  const d = new Date(date.getTime() + 3 * 3600_000);
+  return `${pad(d.getUTCDate())}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCFullYear(), 4)}${pad(d.getUTCHours())}${pad(d.getUTCMinutes())}${pad(d.getUTCSeconds())}`;
+}
+
 /** ISO-8601 with the +03:00 offset, like DateTime::format('c') in Africa/Nairobi. */
 export function eatIso(date) {
   const d = new Date(date.getTime() + 3 * 3600_000);
@@ -306,7 +312,7 @@ const RESULT_CODES = {
   1019: ['TransactionExpired', 'timed_out', 'The transaction expired before the customer responded.'],
   1025: ['PushRequestError', 'failed', 'An error occurred while sending the push request.'],
   1032: ['CancelledByUser', 'cancelled', 'The customer cancelled the request.'],
-  1037: ['UserUnreachable', 'timed_out', 'The customer could not be reached (prompt timed out).'],
+  1037: ['UserUnreachable', 'timed_out', 'The customer did not respond (the prompt timed out).'],
   2001: ['WrongPin', 'wrong_pin', 'The customer entered a wrong PIN.'],
 };
 
@@ -590,7 +596,11 @@ export function darajaConfig({ consumerKey, consumerSecret, shortCode, passKey =
 
 // ---------------------------------------------------------------- Http/ApiException
 
-function apiExceptionFromResponse(status, body) {
+/**
+ * Exception/ApiException::fromResponse. The Apigee "fault" body that came with HTTP 429 is read as an
+ * error code and message, and HTTP 429 gives a RateLimitException (which, in PHP, extends ApiException).
+ */
+function apiExceptionFromResponse(status, body, retryAfterSeconds = null) {
   let code = '';
   let message = '';
   let requestId = '';
@@ -605,10 +615,58 @@ function apiExceptionFromResponse(status, body) {
     code = s(decoded.errorCode);
     message = s(decoded.errorMessage);
     requestId = s(decoded.requestId);
+    const fault = decoded.fault;
+    if (fault !== null && typeof fault === 'object') {
+      message = message !== '' ? message : s(fault.faultstring);
+      const detail = fault.detail;
+      if (code === '' && detail !== null && typeof detail === 'object') code = s(detail.errorcode);
+    }
   }
   let summary = message !== '' ? message : 'Daraja returned HTTP ' + status;
   if (code !== '') summary = `[${code}] ${summary}`;
-  return fail('ApiException', summary, { httpStatus: status, errorCode: code, errorMessage: message, requestId, rawBody: body.slice(0, 2000) });
+  const props = { httpStatus: status, errorCode: code, errorMessage: message, requestId, rawBody: body.slice(0, 2000) };
+  if (status === 429) return fail('RateLimitException', summary, { ...props, retryAfterSeconds });
+  return fail('ApiException', summary, props);
+}
+
+/** True for every PHP type that extends ApiException. */
+export const isApiException = (e) => e instanceof DarajaError && ['ApiException', 'RateLimitException', 'AuthenticationException'].includes(e.type);
+
+// ---------------------------------------------------------------- Http/RetryPolicy.php and Http/Transport.php
+
+export const MAX_RETRY_AFTER_MS = 60_000;
+
+/** new RetryPolicy(...). The PHP default spreads retries with 25% random jitter; the demo uses 0 so its waits are exact. */
+export const retryPolicy = ({ maxRetries = 3, baseDelayMs = 2000, maxDelayMs = 15_000, jitterRatio = 0.25 } = {}) => {
+  if (maxRetries < 0 || baseDelayMs < 0 || maxDelayMs < baseDelayMs || jitterRatio < 0 || jitterRatio > 1) {
+    throw fail('ConfigurationException', 'Retry policy values are out of range.');
+  }
+  return { maxRetries, baseDelayMs, maxDelayMs, jitterRatio };
+};
+
+/** RetryPolicy::delayMs */
+export function retryDelayMs(policy, retryNumber, retryAfterSeconds = null, random = 0) {
+  let delay = Math.min(policy.maxDelayMs, policy.baseDelayMs * 2 ** Math.max(0, retryNumber - 1));
+  if (retryAfterSeconds !== null && retryAfterSeconds > 0) delay = Math.max(delay, Math.min(MAX_RETRY_AFTER_MS, retryAfterSeconds * 1000));
+  return delay + Math.round(delay * policy.jitterRatio * random);
+}
+
+/** Transport::retryAfter: whole seconds, or null when absent or not a plain number. */
+export function retryAfterSeconds(response) {
+  const value = headerValue(response.headers ?? [], 'retry-after').replace(PHP_TRIM, '');
+  return /^\d{1,6}$/.test(value) ? Number(value) : null;
+}
+
+/**
+ * Transport::send. Repeats a request that was answered with HTTP 429, pausing between tries, but only
+ * when the caller says the request is safe to repeat. `sleep(ms)` is how a pause happens.
+ */
+export function sendWithRetry(transport, request, { safeToRepeat = false, policy, sleep, random = () => 0 }) {
+  for (let retries = 0; ; retries++) {
+    const response = transport(request);
+    if (!safeToRepeat || response.status !== 429 || retries >= policy.maxRetries) return response;
+    sleep(retryDelayMs(policy, retries + 1, retryAfterSeconds(response), random()));
+  }
 }
 
 // ---------------------------------------------------------------- Auth/CachedTokenProvider.php
@@ -621,9 +679,11 @@ const headerValue = (headers, name) => headers.find(([k]) => k.toLowerCase() ===
  * (XFetch); that needs a measured fetch time and is not simulated here.
  */
 export class CachedTokenProvider {
-  constructor(config, transport, clock) {
+  /** @param {(request:object, safeToRepeat?:boolean)=>object} [send] sends with 429 back-off; defaults to the bare transport */
+  constructor(config, transport, clock, send = (request) => transport(request)) {
     this.config = config;
     this.transport = transport;
+    this.send = send;
     this.clock = clock;
     this.cache = null; // {value, expiresAt}
     this.lastSource = 'fetched';
@@ -654,7 +714,7 @@ export class CachedTokenProvider {
       ],
       body: null,
     };
-    const response = this.transport(request);
+    const response = this.send(request, true);
     if (response.status < 200 || response.status >= 300) {
       const e = apiExceptionFromResponse(response.status, response.body);
       throw fail('AuthenticationException', 'Could not obtain an access token: ' + e.message, { httpStatus: response.status, errorCode: e.errorCode, errorMessage: e.errorMessage });
@@ -685,15 +745,19 @@ export function hostOf(baseUrl) {
 
 /** The client facade: Daraja::create(...)->stk(). */
 export class DarajaClient {
-  constructor(config, transport, clock) {
+  /** @param {{retry?:object, sleep?:(ms:number)=>void}} [options] 429 back-off: the policy and how a pause happens */
+  constructor(config, transport, clock, { retry = retryPolicy({ jitterRatio: 0 }), sleep = () => {} } = {}) {
     this.config = config;
     this.transport = transport;
     this.clock = clock;
-    this.tokens = new CachedTokenProvider(config, transport, clock);
+    this.retry = retry;
+    this.sleep = sleep;
+    this.send = (request, safeToRepeat = false) => sendWithRetry(transport, request, { safeToRepeat, policy: retry, sleep });
+    this.tokens = new CachedTokenProvider(config, transport, clock, this.send);
   }
 
-  /** ApiClient::post: one retry after a 401, nothing else is retried. */
-  #post(path, body) {
+  /** ApiClient::post: one retry after a 401; HTTP 429 is retried with back-off only when safeToRepeat. */
+  #post(path, body, safeToRepeat = false) {
     const json = jsonEncode(body);
     for (let attempt = 1; ; attempt++) {
       const request = {
@@ -707,7 +771,7 @@ export class DarajaClient {
         ],
         body: json,
       };
-      const response = this.transport(request);
+      const response = this.send(request, safeToRepeat);
       const status = response.status;
       if (status === 401 && attempt === 1) {
         this.tokens.invalidate();
@@ -717,7 +781,7 @@ export class DarajaClient {
         const e = apiExceptionFromResponse(status, response.body);
         throw fail('AuthenticationException', e.message, { httpStatus: status, errorCode: e.errorCode, errorMessage: e.errorMessage, requestId: e.requestId });
       }
-      if (status < 200 || status >= 300) throw apiExceptionFromResponse(status, response.body);
+      if (status < 200 || status >= 300) throw apiExceptionFromResponse(status, response.body, retryAfterSeconds(response));
       try {
         return Payload.root(decodeObject(response.body));
       } catch (e) {
@@ -772,7 +836,7 @@ export class DarajaClient {
     };
   }
 
-  /** StkService::query. `pending` is true for the 500.001.1001 answer. */
+  /** StkService::query. `pending` means no final answer yet: see isStillProcessing. */
   stkQuery(checkoutRequestId) {
     if (checkoutRequestId === '' || !/^[\w-]{1,100}\n?$/.test(checkoutRequestId)) {
       throw fail('ValidationException', 'CheckoutRequestID looks malformed.');
@@ -785,9 +849,9 @@ export class DarajaClient {
         Password: StkPassword.generate(this.config.shortCode, this.#requirePassKey(), timestamp),
         Timestamp: timestamp,
         CheckoutRequestID: checkoutRequestId,
-      });
+      }, true);
     } catch (e) {
-      if (e instanceof DarajaError && e.type === 'ApiException' && e.errorCode === PENDING_ERROR_CODE) {
+      if (isStillProcessing(e)) {
         return { checkoutRequestId, pending: true, resultCode: null, resultDesc: null, outcome: null, isSuccessful: false };
       }
       throw e;
@@ -805,6 +869,15 @@ export class DarajaClient {
 }
 
 export const PENDING_ERROR_CODE = '500.001.1001';
+
+/** StkService::PENDING_ERROR_MESSAGES: the first two were seen in the sandbox on 2026-11-28, the third is older wording. */
+export const PENDING_ERROR_MESSAGES = ['', 'the transaction does not exist', 'the transaction is being processed'];
+
+/** StkService::isStillProcessing: HTTP 500, the code, and one of the known messages. Anything else is an error. */
+export function isStillProcessing(e) {
+  if (!isApiException(e) || e.httpStatus !== 500 || e.errorCode !== PENDING_ERROR_CODE) return false;
+  return PENDING_ERROR_MESSAGES.includes(e.errorMessage.replace(PHP_TRIM, '').replace(/\.+$/, '').toLowerCase());
+}
 
 /** Token helpers shared with the mock (Mock/TokenIssuer.php). */
 export const TokenIssuer = {
